@@ -43,6 +43,8 @@ class JobState:
         last_update: ISO timestamp of the last status change.
         result: The result of a succeeded job.
         message: The error message of a failed job.
+        progress: The percentage (0-100) the job reported last, `None` if it
+            reported none (yet).
     """
 
     id: str = field(metadata={"type": "Element"})
@@ -50,6 +52,7 @@ class JobState:
     last_update: str | None = field(default=None, metadata={"type": "Element"})
     result: JobResult | None = field(default=None, metadata={"type": "Element"})
     message: str | None = field(default=None, metadata={"type": "Element"})
+    progress: int | None = field(default=None, metadata={"type": "Element"})
 
     @property
     def finished(self) -> bool:

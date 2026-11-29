@@ -345,12 +345,18 @@ class RedisStateQueue(RedisDispatcher, RedisStateProtocol):
             last_update=self.decode_optional(job_hash.get(self.job_last_update_key)),
             result=self.job_result(job_id, job_hash),
             message=self.decode_optional(job_hash.get(self.job_message_key)),
+            progress=self.decode_progress(job_hash.get(self.job_progress_key)),
         )
 
     @staticmethod
     def decode_optional(value: bytes | None) -> str | None:
         """Decodes a hash field which might not be set."""
         return value.decode() if value is not None else None
+
+    @staticmethod
+    def decode_progress(value: bytes | None) -> int | None:
+        """Decodes the progress, which is only set if the job reported one."""
+        return int(value) if value is not None else None
 
     def job_result(self, job_id: str, job_hash: dict[str, bytes]) -> JobResult | None:
         """Assembles the result of the job from its decoded job hash. The data

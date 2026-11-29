@@ -138,6 +138,8 @@ class RedisStateProtocol(RedisProtocol):
     - `result`: The data of the `JobResult` of a succeeded job.
     - `result_content_type`: The content type of `result`.
     - `message`: The error message of a failed job.
+    - `progress`: The percentage (0-100) the running job reported, only if it
+      reports any. It is written while the job runs, outside the transaction.
 
     Attributes:
         job_queue_name: The name of the redis list the ids of the jobs are
@@ -146,6 +148,7 @@ class RedisStateProtocol(RedisProtocol):
         job_result_content_type_key: The hash field holding the content type
             of the result data.
         job_message_key: The hash field holding the error message.
+        job_progress_key: The hash field holding the progress in percent.
         job_expire: Seconds the job hash is kept after it was submitted and
             again after it is finished.
     """
@@ -154,4 +157,5 @@ class RedisStateProtocol(RedisProtocol):
     job_result_key: str = "result"
     job_result_content_type_key: str = "result_content_type"
     job_message_key: str = "message"
+    job_progress_key: str = "progress"
     job_expire: int = 86400

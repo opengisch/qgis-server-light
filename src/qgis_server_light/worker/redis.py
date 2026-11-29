@@ -8,6 +8,7 @@ import socket
 import threading
 import time
 from abc import abstractmethod
+from collections.abc import Callable
 
 from redis.backoff import ExponentialBackoff
 from redis.client import Pipeline, Redis
@@ -48,6 +49,28 @@ DEFAULT_PROCESS_ALLOWLIST = ",".join(
         "native:centroids",
     ]
 )
+
+
+class JobProgress:
+    """Writes the progress a running job reports into its job hash. QGIS
+    reports the progress per feature as float, so only a change of the full
+    percentage is written, that's at most 101 writes per job.
+    """
+
+    def __init__(self, client: Redis, job_key: str, progress_key: str):
+        self.client = client
+        self.job_key = job_key
+        self.progress_key = progress_key
+        self.percent: int | None = None
+
+    def __call__(self, progress: float):
+        percent = min(max(int(progress), 0), 100)
+        if percent == self.percent:
+            return
+        self.percent = percent
+        # written right away and not with the pipeline of the job, which is only
+        # executed when the job is finished
+        self.client.hset(self.job_key, self.progress_key, percent)
 
 
 class RedisEngine(Engine):
@@ -362,7 +385,7 @@ class RedisEngine(Engine):
                         )
                         job_info_class = self.available_job_info_classes[job_info_class_name]
                         job_info = JsonParser().from_string(job_info_json, job_info_class)
-                        result: JobResult = self.process(job_info)
+                        result: JobResult = self.process(job_info, self.job_progress(r, job_id))
                         self.succeed_job(job_id, job_info, result, p, start_time)
                     except Exception as e:
                         self.fail_job(job_id, job_info, e, p, start_time)
@@ -375,6 +398,11 @@ class RedisEngine(Engine):
             except (RedisConnectionError, TimeoutError) as _:
                 self.wait_for_connection(r, redis_url)
                 continue
+
+    def job_progress(self, client: Redis, job_id: str) -> Callable[[float], None] | None:
+        # map related jobs are short and their result is waited for anyway,
+        # nobody asks for their progress
+        return None
 
     @abstractmethod
     def succeed_job(
@@ -507,6 +535,9 @@ class RedisStateEngine(RedisEngine):
         # written already
         if job_info is None or job_info.execution_mode == ExecutionMode.SYNC:
             pipeline.publish(self.protocol.channel(job_id), status)
+
+    def job_progress(self, client: Redis, job_id: str) -> JobProgress:
+        return JobProgress(client, self.protocol.job_key(job_id), self.protocol.job_progress_key)
 
     def succeed_job(
         self,

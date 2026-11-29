@@ -172,7 +172,7 @@ class TestRedisEngineServeJobs:
 
         # the runner fails on it, meanwhile the worker is told to stop, so this
         # stays the only job it takes
-        def process(job_info):
+        def process(job_info, progress):
             engine.shutdown = True
             raise RuntimeError("Invalid map settings")
 

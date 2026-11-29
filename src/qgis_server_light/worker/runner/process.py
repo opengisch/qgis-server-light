@@ -290,6 +290,9 @@ class ProcessRunner(MapRunner):
         """
         context = QgsProcessingContext()
         feedback = QgsProcessingFeedback()
+        if self.context.progress is not None:
+            # the algorithm runs in this thread, so the signal calls it directly
+            feedback.progressChanged.connect(self.context.progress)
         result, ok = algorithm.run(parameters, context, feedback)
         if not ok:
             raise RuntimeError(f"Algorithm `{algorithm.id()}` failed: {feedback.textLog()}")

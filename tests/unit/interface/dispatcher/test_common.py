@@ -29,11 +29,13 @@ class TestJobState(DataclassTest):
         ("last_update", str | None),
         ("result", JobResult | None),
         ("message", str | None),
+        ("progress", int | None),
     ]
     field_defaults = [
         ("last_update", None),
         ("result", None),
         ("message", None),
+        ("progress", None),
     ]
     dataclass_to_test = JobState
 
