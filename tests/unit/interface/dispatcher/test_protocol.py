@@ -62,4 +62,5 @@ class TestRedisStateProtocol:
         assert RedisStateProtocol.job_result_key == "result"
         assert RedisStateProtocol.job_result_content_type_key == "result_content_type"
         assert RedisStateProtocol.job_message_key == "message"
+        assert RedisStateProtocol.job_progress_key == "progress"
         assert RedisStateProtocol.job_expire == 86400
