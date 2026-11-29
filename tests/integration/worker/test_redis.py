@@ -23,6 +23,7 @@ from qgis_server_light.interface.worker.info import EngineInfo, QgisInfo
 from qgis_server_light.interface.worker.info import Status as EngineStatus
 from qgis_server_light.worker.redis import (
     DEFAULT_RUNNER_PLUGINS,
+    JobProgress,
     RedisPublishEngine,
     RedisStateEngine,
     engine_classes,
@@ -189,6 +190,85 @@ class TestRedisEngineServeJobs:
         channel, data = pipeline.publish.call_args.args
         assert channel == "notifications:job_1"
         assert pickle.loads(data).data == "Invalid map settings"
+
+    def test_progress_of_running_job_reaches_job_hash(self, client, monkeypatch):
+        # a process job is waiting in the queue of the state engine
+        engine = StateEngineWithoutQgis()
+        engine.available_job_info_classes = {"QslJobInfoExecuteProcess": QslJobInfoExecuteProcess}
+        client.blpop.return_value = ("jobs:process", "job_1")
+        client.hget.side_effect = [
+            JsonSerializer().render(
+                QslJobInfoExecuteProcess(
+                    id="job_1",
+                    type="QslJobInfoExecuteProcess",
+                    job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+                )
+            ),
+            "QslJobInfoExecuteProcess",
+        ]
+
+        # the algorithm reports its progress while it runs, meanwhile the worker is
+        # told to stop, so this stays the only job it takes
+        def process(job_info, progress):
+            engine.shutdown = True
+            progress(37.4)
+            return JobResult(
+                id="job_1",
+                data=b'{"outputs": [], "log": ""}',
+                content_type="application/qgis-server-light.interface.job.process.ProcessResult",
+            )
+
+        monkeypatch.setattr(engine, "process", process)
+        pipeline = Mock()
+        engine.serve_jobs(client, pipeline, "redis://qsl-redis:6379")
+
+        # the progress went through the client right away, the pipeline is only
+        # executed when the job is finished
+        assert client.hset.mock_calls == [call("job:job_1", "progress", 37)]
+        assert call.hset("job:job_1", "progress", 37) not in pipeline.mock_calls
+
+
+class TestJobProgress:
+    def test_writes_full_percent(self, client):
+        job_progress = JobProgress(client, "job:job_1", "progress")
+        job_progress(37.9)
+        # QGIS reports floats, the job hash takes the full percentage
+        assert client.hset.mock_calls == [call("job:job_1", "progress", 37)]
+
+    def test_writes_only_on_change_of_full_percent(self, client):
+        job_progress = JobProgress(client, "job:job_1", "progress")
+        # QGIS reports per feature, many reports end up in the same full percentage
+        job_progress(1.07)
+        job_progress(1.61)
+        job_progress(2.15)
+        job_progress(2.69)
+        assert client.hset.mock_calls == [
+            call("job:job_1", "progress", 1),
+            call("job:job_1", "progress", 2),
+        ]
+
+    @pytest.mark.parametrize(
+        "reported,expected",
+        [
+            (-3.0, 0),
+            (100.0, 100),
+            (104.2, 100),
+        ],
+    )
+    def test_keeps_percent_between_0_and_100(self, client, reported, expected):
+        JobProgress(client, "job:job_1", "progress")(reported)
+        assert client.hset.mock_calls == [call("job:job_1", "progress", expected)]
+
+
+class TestEngineJobProgress:
+    def test_publish_engine_does_not_listen(self, client):
+        # map jobs are short and their result is waited for anyway
+        assert PublishEngineWithoutQgis().job_progress(client, "job_1") is None
+
+    def test_state_engine_writes_into_job_hash(self, client):
+        job_progress = StateEngineWithoutQgis().job_progress(client, "job_1")
+        job_progress(42.0)
+        assert client.hset.mock_calls == [call("job:job_1", "progress", 42)]
 
 
 class TestRedisEngineCrash:

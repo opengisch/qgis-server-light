@@ -507,6 +507,20 @@ class TestRedisStateQueue:
                     message="Algorithm `native:centroids` failed",
                 ),
             ),
+            # a running job which reported its progress
+            (
+                {
+                    b"status": b"running",
+                    b"timestamp.last_update": b"2026-11-08T13:00:00",
+                    b"progress": b"37",
+                },
+                JobState(
+                    id="my_cool_id",
+                    status=Status.RUNNING,
+                    last_update="2026-11-08T13:00:00",
+                    progress=37,
+                ),
+            ),
         ],
     )
     def test_state(self, client, job_hash, expected):
