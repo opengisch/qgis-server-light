@@ -7,7 +7,7 @@ can use this to check whether jobs can be served at all, for example in a health
 | Key           | Type | Content                                                                                        |
 |---------------|------|------------------------------------------------------------------------------------------------|
 | `workers`     | set  | The ids of the registered workers.                                                             |
-| `worker:{id}` | hash | Field `info`: the engine info as JSON, including the current status. Field `last_seen`: UTC timestamp of the last heartbeat. |
+| `worker:{id}` | hash | Field `info`: the engine info as JSON, including the current status. Field `last_seen`: UTC timestamp of the last heartbeat. Field `processes`: the descriptions of the processes a process worker serves, as JSON, only written by process workers. |
 
 - On start the worker removes stale ids from `workers` and sends its first heartbeat.
 - Every second (`RedisProtocol.worker_heartbeat_interval`) the heartbeat writes everything

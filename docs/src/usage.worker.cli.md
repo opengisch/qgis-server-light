@@ -12,7 +12,9 @@ delivers the results and on which queue it listens:
 - `publish` (default) listens on `jobs`. The worker publishes the result to the waiting dispatcher, the job is
   removed from redis afterwards. This is what the map related jobs need.
 - `state` listens on `jobs:process`. The worker keeps the status and the result in the job hash, so they can be
-  read at any time until the hash expires (24 hours after submit). This is what processes need.
+  read at any time until the hash expires (24 hours after submit and again after the job finished). While the job
+  runs, the worker writes the progress in percent into the hash, as far as the QGIS algorithm reports one. This
+  is what processes need.
 
 The runner plugins the worker boots with (`--runner-plugins`, env `QSL_RUNNER_PLUGINS`) decide which jobs it
 solves. By default it boots with the map related runners. A worker serving processes boots with the state engine
@@ -23,9 +25,19 @@ docker compose run --rm --entrypoint bash worker -c "uv run python -m qgis_serve
 ```
 
 Which QGIS algorithms a process worker serves is limited by `--process-allowlist` (`,`-separated algorithm ids,
-env `QSL_PROCESS_ALLOWLIST` in the docker boot scripts). On boot the worker writes the descriptions of these
-processes into the process registry in redis (key `processes`), unless the key exists already. Since the key is
-not overwritten, it has to be deleted after the allowlist was changed.
+env `QSL_PROCESS_ALLOWLIST` in the docker boot scripts). Only a worker booted with the process runner loads the
+algorithms, the ones of the native provider of QGIS (ids starting with `native:`). An algorithm of the allowlist
+which the worker can't serve is skipped and logged: one with a parameter type QGIS-Server-Light doesn't support
+yet, or one which needs a QGIS project. An id QGIS doesn't know stops the worker on boot.
+
+`--process-internal-allowlist` (env `QSL_PROCESS_INTERNAL_ALLOWLIST`) names algorithms which are served for the
+application using QGIS-Server-Light itself. Their descriptions are marked `internal`, the application runs them
+but must not publish them to its users.
+
+On boot the worker describes its processes once (inputs, outputs and the schema of their values, shaped along
+OGC API - Processes) and writes the descriptions into its own hash in redis, field `processes` (see
+[Heartbeat](usage.worker.heartbeat.md)). They come and go with the worker: after the allowlist was changed, a
+restart of the worker is all it takes. If redis loses them, the next heartbeat writes them again.
 
 The file outputs of the processes are written by the worker itself, the client can't choose where they go. Every
 job writes into its own dir `{process-output-dir}/{job_id}`, each file is named after its output
