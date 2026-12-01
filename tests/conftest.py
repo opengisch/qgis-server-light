@@ -10,6 +10,7 @@ from qgis_server_light.interface.common import Style
 from qgis_server_light.interface.exporter.extract import GdalSource, OgrSource
 from qgis_server_light.interface.job.common.input import QslJobLayer
 from qgis_server_light.worker.qgis import Qgis
+from qgis_server_light.worker.runner.process import ProcessRunner
 
 
 @pytest.fixture
@@ -27,6 +28,15 @@ def qgis_app(svg_paths):
     # one QgsApplication per process, QGIS does not support re-creating it and
     # the credentials helper has to stay alive as long as the application
     yield Qgis(svg_paths, logging.DEBUG)
+
+
+@pytest.fixture
+def process_qgis_app(qgis_app):
+    # the bare application knows no algorithms, a process-worker gets the native ones
+    # when its engine boots the process runner. Tests using the runner or the
+    # algorithms without an engine prepare the shared application the same way
+    ProcessRunner.prepare(qgis_app)
+    yield qgis_app
 
 
 @pytest.fixture

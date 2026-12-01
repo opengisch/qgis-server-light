@@ -14,16 +14,36 @@ class EngineWithSharedQgis(Engine):
     """Takes the QGIS application of the test session instead of booting its own, QGIS
     can't be created twice in one process."""
 
-    def __init__(self, qgis, context: EngineContext):
+    def __init__(self, qgis, context: EngineContext, runner_plugins: list[str]):
         self.qgis = qgis
         self.context = context
         self.layer_cache = LayerCache()
-        self.available_runner_classes_by_job_info = {
-            "QslJobInfoExecuteProcess": ProcessRunner,
-        }
+        self.available_runner_classes = {}
+        self.available_runner_classes_by_job_info = {}
+        self.available_job_info_classes = {}
+        # loaded like on boot, so the runners are prepared by the engine itself
+        self._load_runner_plugins(runner_plugins)
 
     def __del__(self):
         pass
+
+
+class TestEngineBoot:
+    def test_runners_are_prepared_on_boot(self, qgis_app, data_path, monkeypatch):
+        # we only want to know whom the engine prepares, not what QGIS does then
+        prepared = []
+        monkeypatch.setattr(
+            ProcessRunner, "prepare", classmethod(lambda cls, qgis: prepared.append(qgis))
+        )
+
+        EngineWithSharedQgis(
+            qgis_app,
+            EngineContext(base_path=data_path),
+            ["qgis_server_light.worker.runner.process.ProcessRunner"],
+        )
+
+        # the process runner was prepared once, with the application of the engine
+        assert prepared == [qgis_app]
 
 
 class TestEngineProcess:
@@ -37,6 +57,8 @@ class TestEngineProcess:
                 process_allowlist=["native:exportlayersinformation"],
                 process_output_dir=tmp_path,
             ),
+            # a process-worker boots with the process runner only
+            ["qgis_server_light.worker.runner.process.ProcessRunner"],
         )
         job_info = QslJobInfoExecuteProcess(
             id=str(uuid.uuid4()),

@@ -79,6 +79,16 @@ class Runner(ABC):
         # This is an abstract base class which is not runnable itself
         raise NotImplementedError()
 
+    @classmethod  # noqa: B027
+    def prepare(cls, qgis: QgsApplication) -> None:
+        """Sets up what the runner needs from QGIS before it gets its first job. The
+        engine calls it once per runner it boots with, so a worker only pays for the
+        runners it actually serves. Most runners need nothing.
+
+        Args:
+            qgis: The QGIS application of the worker.
+        """
+
     @classmethod
     def deserialize_job_info(cls, job_info: bytes):
         return JsonParser().from_bytes(job_info, cls.job_info_class)

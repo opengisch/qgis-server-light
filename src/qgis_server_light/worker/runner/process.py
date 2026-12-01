@@ -3,6 +3,7 @@ import shutil
 from collections.abc import MutableMapping
 from pathlib import Path
 
+from qgis.analysis import QgsNativeAlgorithms
 from qgis.core import (
     Qgis,
     QgsApplication,
@@ -76,6 +77,20 @@ class ProcessRunner(MapRunner):
     ):
         super().__init__(qgis, context, job_info, layer_cache)
         self.registry = self.qgis.processingRegistry()
+
+    @classmethod
+    def prepare(cls, qgis: QgsApplication) -> None:
+        """Adds the `native:` algorithms the processes are served from. A bare
+        QgsApplication knows no algorithms, and only a process-worker needs them.
+
+        Args:
+            qgis: The QGIS application of the worker.
+        """
+        registry = qgis.processingRegistry()
+        # QGIS refuses a provider id twice and complains in the log, so a second
+        # preparation of the same application (e.g. a second engine) leaves it as it is
+        if registry.providerById("native") is None:
+            registry.addProvider(QgsNativeAlgorithms())
 
     @classmethod
     def info(cls, qgis: QgsApplication, context: JobContext) -> ProcessDescriptions:

@@ -75,16 +75,16 @@ class TestProcessDescriptionMapper:
     def render(instance) -> dict:
         return json.loads(JsonSerializer(dict_factory=DictFactory.FILTER_NONE).render(instance))
 
-    def test_process_description_native_centroids(self, qgis_app, centroids_description):
-        centroids = qgis_app.processingRegistry().algorithmById("native:centroids")
+    def test_process_description_native_centroids(self, process_qgis_app, centroids_description):
+        centroids = process_qgis_app.processingRegistry().algorithmById("native:centroids")
         # the help text is owned by QGIS and was reworded between versions (3.40 vs 3.44),
         # so we only expect it to be passed through
         assert ProcessDescriptionMapper().process_description(centroids) == replace(
             centroids_description, description=centroids.shortHelpString()
         )
 
-    def test_process_description_without_destinations(self, qgis_app):
-        buffer = qgis_app.processingRegistry().algorithmById("native:buffer")
+    def test_process_description_without_destinations(self, process_qgis_app):
+        buffer = process_qgis_app.processingRegistry().algorithmById("native:buffer")
         description = ProcessDescriptionMapper().process_description(buffer)
         assert [input_description.id for input_description in description.inputs] == [
             "INPUT",
@@ -150,8 +150,8 @@ class TestProcessDescriptionMapper:
             ),
         ],
     )
-    def test_input_description_native_buffer_json(self, qgis_app, parameter_name, expected):
-        buffer = qgis_app.processingRegistry().algorithmById("native:buffer")
+    def test_input_description_native_buffer_json(self, process_qgis_app, parameter_name, expected):
+        buffer = process_qgis_app.processingRegistry().algorithmById("native:buffer")
         param = buffer.parameterDefinition(parameter_name)
         assert self.render(ProcessDescriptionMapper().input_description(param)) == expected
 

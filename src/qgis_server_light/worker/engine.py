@@ -54,6 +54,8 @@ class Engine(ABC):  # noqa: B024
         for path in worker_plugins:
             loaded_class = self._load_runner_class(path)
             if loaded_class is not None:
+                # the runner sets up what it needs from QGIS before any job comes in
+                loaded_class.prepare(self.qgis)
                 self.available_runner_classes[path] = loaded_class
                 self.available_runner_classes_by_job_info[loaded_class.job_info_class.__name__] = (
                     loaded_class

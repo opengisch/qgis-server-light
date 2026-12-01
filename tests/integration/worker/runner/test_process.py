@@ -20,7 +20,7 @@ from qgis_server_light.worker.runner.process import ProcessRunner
 
 
 class TestProcessRunnerIntegration:
-    def test_execute_buffer(self, qgis_app, data_path, placenames_layer):
+    def test_execute_buffer(self, process_qgis_app, data_path, placenames_layer):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
             id=job_id,
@@ -40,7 +40,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:buffer"],
@@ -64,7 +64,7 @@ class TestProcessRunnerIntegration:
             in process_result.outputs
         )
 
-    def test_execute_centroids(self, qgis_app, data_path, placenames_layer):
+    def test_execute_centroids(self, process_qgis_app, data_path, placenames_layer):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
             id=job_id,
@@ -78,7 +78,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:centroids"],
@@ -102,7 +102,7 @@ class TestProcessRunnerIntegration:
             in process_result.outputs
         )
 
-    def test_execute_unknown_algorithm(self, qgis_app, data_path):
+    def test_execute_unknown_algorithm(self, process_qgis_app, data_path):
         job_info = QslJobInfoExecuteProcess(
             id=str(uuid.uuid4()),
             type=QslJobInfoExecuteProcess.__name__,
@@ -113,7 +113,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:does_not_exist"],
@@ -125,7 +125,7 @@ class TestProcessRunnerIntegration:
         with pytest.raises(RuntimeError, match="native:does_not_exist` not found"):
             runner.run()
 
-    def test_execute_failing_algorithm(self, qgis_app, data_path):
+    def test_execute_failing_algorithm(self, process_qgis_app, data_path):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
             id=job_id,
@@ -139,7 +139,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:centroids"],
@@ -151,7 +151,7 @@ class TestProcessRunnerIntegration:
         with pytest.raises(RuntimeError, match="native:centroids` failed"):
             runner.run()
 
-    def test_execute_algorithm_not_served(self, qgis_app, data_path):
+    def test_execute_algorithm_not_served(self, process_qgis_app, data_path):
         job_info = QslJobInfoExecuteProcess(
             id=str(uuid.uuid4()),
             type=QslJobInfoExecuteProcess.__name__,
@@ -162,7 +162,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(base_path=data_path, process_allowlist=["native:buffer"]),
             job_info,
             {},
@@ -170,7 +170,7 @@ class TestProcessRunnerIntegration:
         with pytest.raises(RuntimeError, match="native:centroids` is not served"):
             runner.run()
 
-    def test_execute_without_process_output_dir(self, qgis_app, data_path):
+    def test_execute_without_process_output_dir(self, process_qgis_app, data_path):
         job_info = QslJobInfoExecuteProcess(
             id=str(uuid.uuid4()),
             type=QslJobInfoExecuteProcess.__name__,
@@ -181,7 +181,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(base_path=data_path, process_allowlist=["native:centroids"]),
             job_info,
             {},
@@ -190,7 +190,7 @@ class TestProcessRunnerIntegration:
             runner.run()
 
     def test_execute_writes_destination_into_job_dir(
-        self, qgis_app, data_path, tmp_path, placenames_layer
+        self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
@@ -205,7 +205,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:centroids"],
@@ -218,7 +218,7 @@ class TestProcessRunnerIntegration:
         assert (tmp_path / job_id / "OUTPUT.geojson").is_file()
 
     def test_execute_file_and_literal_outputs(
-        self, qgis_app, data_path, tmp_path, placenames_layer
+        self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
@@ -234,7 +234,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:basicstatisticsforfields"],
@@ -256,7 +256,7 @@ class TestProcessRunnerIntegration:
         assert ResultOutput("MIN", "Aarau") in process_result.outputs
 
     def test_execute_client_destination_rejected(
-        self, qgis_app, data_path, tmp_path, placenames_layer
+        self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
@@ -272,7 +272,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:centroids"],
@@ -294,7 +294,9 @@ class TestProcessRunnerIntegration:
             "native:splitvectorlayer",
         ],
     )
-    def test_execute_unknown_destination_extension(self, qgis_app, data_path, tmp_path, process_id):
+    def test_execute_unknown_destination_extension(
+        self, process_qgis_app, data_path, tmp_path, process_id
+    ):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
             id=job_id,
@@ -306,7 +308,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=[process_id],
@@ -319,7 +321,7 @@ class TestProcessRunnerIntegration:
             runner.run()
         assert not (tmp_path / job_id).exists()
 
-    def test_execute_failing_algorithm_removes_job_dir(self, qgis_app, data_path, tmp_path):
+    def test_execute_failing_algorithm_removes_job_dir(self, process_qgis_app, data_path, tmp_path):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
             id=job_id,
@@ -333,7 +335,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:centroids"],
@@ -346,7 +348,7 @@ class TestProcessRunnerIntegration:
             runner.run()
         assert not (tmp_path / job_id).exists()
 
-    def test_execute_existing_job_dir_kept(self, qgis_app, data_path, tmp_path):
+    def test_execute_existing_job_dir_kept(self, process_qgis_app, data_path, tmp_path):
         job_id = str(uuid.uuid4())
         (tmp_path / job_id).mkdir()
         (tmp_path / job_id / "OUTPUT.gpkg").write_text("result of an earlier job")
@@ -362,7 +364,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:centroids"],
@@ -375,7 +377,7 @@ class TestProcessRunnerIntegration:
             runner.run()
         assert (tmp_path / job_id / "OUTPUT.gpkg").read_text() == "result of an earlier job"
 
-    def test_execute_multiple_layers(self, qgis_app, data_path, tmp_path, placenames_layer):
+    def test_execute_multiple_layers(self, process_qgis_app, data_path, tmp_path, placenames_layer):
         job_id = str(uuid.uuid4())
         # the placenames twice as the values of the one input taking multiple layers
         job_info = QslJobInfoExecuteProcess(
@@ -390,7 +392,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:mergevectorlayers"],
@@ -404,7 +406,9 @@ class TestProcessRunnerIntegration:
         merged = json.loads((tmp_path / job_id / "OUTPUT.geojson").read_text())
         assert len(merged["features"]) == 186
 
-    def test_execute_map_layer_with_raster(self, qgis_app, data_path, tmp_path, geotiff_layer):
+    def test_execute_map_layer_with_raster(
+        self, process_qgis_app, data_path, tmp_path, geotiff_layer
+    ):
         job_id = str(uuid.uuid4())
         # the input is a map layer, it takes a raster as well as a vector layer
         job_info = QslJobInfoExecuteProcess(
@@ -419,7 +423,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:polygonfromlayerextent"],
@@ -435,7 +439,7 @@ class TestProcessRunnerIntegration:
         assert extent["features"][0]["geometry"]["type"] == "Polygon"
 
     def test_execute_multiple_layers_of_both_kinds(
-        self, qgis_app, data_path, tmp_path, placenames_layer, geotiff_layer
+        self, process_qgis_app, data_path, tmp_path, placenames_layer, geotiff_layer
     ):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
@@ -450,7 +454,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:exportlayersinformation"],
@@ -474,7 +478,7 @@ class TestProcessRunnerIntegration:
         ],
     )
     def test_execute_single_value_parameter_takes_exactly_one(
-        self, qgis_app, data_path, tmp_path, placenames_layer, distance
+        self, process_qgis_app, data_path, tmp_path, placenames_layer, distance
     ):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
@@ -490,7 +494,7 @@ class TestProcessRunnerIntegration:
         )
 
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:buffer"],
@@ -504,7 +508,9 @@ class TestProcessRunnerIntegration:
         # the values are checked before the job dir is created
         assert not (tmp_path / job_id).exists()
 
-    def test_execute_internal_process(self, qgis_app, data_path, tmp_path, placenames_layer):
+    def test_execute_internal_process(
+        self, process_qgis_app, data_path, tmp_path, placenames_layer
+    ):
         job_id = str(uuid.uuid4())
         job_info = QslJobInfoExecuteProcess(
             id=job_id,
@@ -519,7 +525,7 @@ class TestProcessRunnerIntegration:
 
         # the algorithm is only on the internal allowlist, it is served all the same
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_internal_allowlist=["native:centroids"],
@@ -531,7 +537,7 @@ class TestProcessRunnerIntegration:
         runner.run()
         assert (tmp_path / job_id / "OUTPUT.geojson").is_file()
 
-    def test_execute_algorithm_requiring_project(self, qgis_app, data_path, tmp_path):
+    def test_execute_algorithm_requiring_project(self, process_qgis_app, data_path, tmp_path):
         job_info = QslJobInfoExecuteProcess(
             id=str(uuid.uuid4()),
             type=QslJobInfoExecuteProcess.__name__,
@@ -543,7 +549,7 @@ class TestProcessRunnerIntegration:
 
         # even on the allowlist, the runner has no project to give to the algorithm
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:atlaslayouttopdf"],
@@ -556,7 +562,7 @@ class TestProcessRunnerIntegration:
             runner.run()
 
     def test_execute_reports_progress(
-        self, qgis_app, data_path, tmp_path, placenames_layer, geotiff_layer
+        self, process_qgis_app, data_path, tmp_path, placenames_layer, geotiff_layer
     ):
         job_info = QslJobInfoExecuteProcess(
             id=str(uuid.uuid4()),
@@ -572,7 +578,7 @@ class TestProcessRunnerIntegration:
         # we listen to the progress the way the engine does, through the context
         reported_progress = []
         runner = ProcessRunner(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:exportlayersinformation"],
@@ -587,6 +593,18 @@ class TestProcessRunnerIntegration:
         assert reported_progress == [50.0, 100.0]
 
 
+class TestProcessRunnerPrepare:
+    def test_prepare_adds_native_algorithms_once(self, process_qgis_app):
+        # the fixture prepared the shared application already, a second engine booting
+        # the process runner prepares it again
+        ProcessRunner.prepare(process_qgis_app)
+
+        registry = process_qgis_app.processingRegistry()
+        # the native algorithms are there and their provider only once
+        assert registry.algorithmById("native:buffer") is not None
+        assert [provider.id() for provider in registry.providers()].count("native") == 1
+
+
 class TestProcessRunnerInfo:
     @pytest.mark.parametrize(
         "process_allowlist",
@@ -595,15 +613,15 @@ class TestProcessRunnerInfo:
             ["native:buffer", "native:centroids"],
         ],
     )
-    def test_info_follows_allowlist(self, qgis_app, data_path, process_allowlist):
+    def test_info_follows_allowlist(self, process_qgis_app, data_path, process_allowlist):
         process_descriptions = ProcessRunner.info(
-            qgis_app, JobContext(base_path=data_path, process_allowlist=process_allowlist)
+            process_qgis_app, JobContext(base_path=data_path, process_allowlist=process_allowlist)
         )
         assert [process.id for process in process_descriptions.processes] == process_allowlist
 
-    def test_info_skips_algorithms_it_cant_serve(self, qgis_app, data_path, caplog):
+    def test_info_skips_algorithms_it_cant_serve(self, process_qgis_app, data_path, caplog):
         process_descriptions = ProcessRunner.info(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=[
@@ -625,9 +643,9 @@ class TestProcessRunnerInfo:
             "Algorithm `native:atlaslayouttopdf` of the allowlist skipped: requires a project"
         ) in caplog.messages
 
-    def test_info_marks_internal_processes(self, qgis_app, data_path):
+    def test_info_marks_internal_processes(self, process_qgis_app, data_path):
         process_descriptions = ProcessRunner.info(
-            qgis_app,
+            process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:buffer"],
@@ -641,9 +659,9 @@ class TestProcessRunnerInfo:
             ("native:centroids", True),
         ]
 
-    def test_info_unknown_algorithm(self, qgis_app, data_path):
+    def test_info_unknown_algorithm(self, process_qgis_app, data_path):
         with pytest.raises(LookupError, match="native:does_not_exist` of the allowlist"):
             ProcessRunner.info(
-                qgis_app,
+                process_qgis_app,
                 JobContext(base_path=data_path, process_allowlist=["native:does_not_exist"]),
             )
