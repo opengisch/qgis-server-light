@@ -12,12 +12,14 @@ class TestStatus(EnumTest):
         "FAILURE",
         "RUNNING",
         "QUEUED",
+        "DISMISSED",
     }
     enum_values = {
         "succeed",
         "failed",
         "running",
         "queued",
+        "dismissed",
     }
     enum_class_to_test = Status
 

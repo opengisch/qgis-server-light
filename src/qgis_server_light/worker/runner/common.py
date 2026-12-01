@@ -5,7 +5,7 @@ import uuid
 import zlib
 from abc import ABC
 from base64 import urlsafe_b64decode
-from collections.abc import Callable, MutableMapping
+from collections.abc import MutableMapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -21,6 +21,7 @@ from qgis.core import (
     QgsMapLayer,
     QgsMapSettings,
     QgsOgcUtils,
+    QgsProcessingFeedback,
     QgsProviderRegistry,
     QgsRasterLayer,
     QgsRectangle,
@@ -49,15 +50,23 @@ class JobContext:
             it, it refuses to run without.
         process_internal_allowlist: The ids of the QGIS algorithms the worker serves as
             processes for internal use of the consumer only, they must not be published.
-        progress: Takes the progress in percent the job reports while it runs. It is
-            set by the engine per job, `None` if nobody listens.
+        process_timeout: Seconds a process job may run, `None` for no limit.
+        process_max_output_size: Bytes a process job may write, `None` for no limit.
+        process_max_features: Features a vector layer input of a process may have,
+            `None` for no limit.
+        feedback: The feedback a process job runs with, the engine reads the progress
+            from it and cancels the job through it. It is set by the engine per job,
+            `None` if nobody listens.
     """
 
     base_path: str | Path
     process_allowlist: list[str] = field(default_factory=list)
     process_output_dir: str | Path | None = None
     process_internal_allowlist: list[str] = field(default_factory=list)
-    progress: Callable[[float], None] | None = None
+    process_timeout: float | None = None
+    process_max_output_size: int | None = None
+    process_max_features: int | None = None
+    feedback: QgsProcessingFeedback | None = None
 
     @property
     def served_process_ids(self) -> list[str]:

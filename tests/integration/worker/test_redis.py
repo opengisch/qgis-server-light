@@ -21,6 +21,7 @@ from qgis_server_light.interface.job.render.input import (
 )
 from qgis_server_light.interface.worker.info import EngineInfo, QgisInfo
 from qgis_server_light.interface.worker.info import Status as EngineStatus
+from qgis_server_light.worker.engine import EngineContext
 from qgis_server_light.worker.redis import (
     DEFAULT_RUNNER_PLUGINS,
     JobProgress,
@@ -45,7 +46,9 @@ class WithoutQgis:
         # the worker only listens on the queue of its protocol
         self.queue_name = self.protocol.queue_name()
         self.shutdown = False
+        self.once = False
         self.redis_client = None
+        self.context = EngineContext(base_path="/io/data")
         # a worker without the process runner, it registers no processes
         self.available_runner_classes_by_job_info = {}
         self.processes_json = None
@@ -76,6 +79,16 @@ def client():
 @pytest.fixture
 def pipeline():
     yield Mock()
+
+
+@pytest.fixture
+def job_info():
+    # a process job, the guard only looks at it when it has to give up on it
+    yield QslJobInfoExecuteProcess(
+        id="job_1",
+        type="QslJobInfoExecuteProcess",
+        job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+    )
 
 
 class TestRedisEngineHeartbeat:
@@ -209,9 +222,9 @@ class TestRedisEngineServeJobs:
 
         # the algorithm reports its progress while it runs, meanwhile the worker is
         # told to stop, so this stays the only job it takes
-        def process(job_info, progress):
+        def process(job_info, feedback):
             engine.shutdown = True
-            progress(37.4)
+            feedback.setProgress(37.4)
             return JobResult(
                 id="job_1",
                 data=b'{"outputs": [], "log": ""}',
@@ -219,6 +232,8 @@ class TestRedisEngineServeJobs:
             )
 
         monkeypatch.setattr(engine, "process", process)
+        # nobody dismisses the job
+        client.hexists.return_value = False
         pipeline = Mock()
         engine.serve_jobs(client, pipeline, "redis://qsl-redis:6379")
 
@@ -261,13 +276,16 @@ class TestJobProgress:
 
 
 class TestEngineJobProgress:
-    def test_publish_engine_does_not_listen(self, client):
+    def test_publish_engine_does_not_listen(self, client, job_info):
         # map jobs are short and their result is waited for anyway
-        assert PublishEngineWithoutQgis().job_progress(client, "job_1") is None
+        with PublishEngineWithoutQgis().job_guard(client, "job_1", job_info, 0.0) as feedback:
+            assert feedback is None
 
-    def test_state_engine_writes_into_job_hash(self, client):
-        job_progress = StateEngineWithoutQgis().job_progress(client, "job_1")
-        job_progress(42.0)
+    def test_state_engine_writes_into_job_hash(self, client, job_info):
+        # nobody dismisses the job
+        client.hexists.return_value = False
+        with StateEngineWithoutQgis().job_guard(client, "job_1", job_info, 0.0) as feedback:
+            feedback.setProgress(42.0)
         assert client.hset.mock_calls == [call("job:job_1", "progress", 42)]
 
 

@@ -7,10 +7,12 @@ from qgis.analysis import QgsNativeAlgorithms
 from qgis.core import (
     Qgis,
     QgsApplication,
+    QgsMapLayer,
     QgsProcessingAlgorithm,
     QgsProcessingContext,
     QgsProcessingFeedback,
     QgsProcessingParameterMultipleLayers,
+    QgsVectorLayer,
 )
 from xsdata.formats.dataclass.serializers import JsonSerializer
 
@@ -223,10 +225,25 @@ class ProcessRunner(MapRunner):
             ValueError: If the value is of an unexpected type.
         """
         if isinstance(value, QslJobLayer):
-            return self._handle_layer_cache(value)
+            layer = self._handle_layer_cache(value)
+            self._check_feature_count(layer)
+            return layer
         if isinstance(value, (str, int, float, bool)):
             return value
         raise ValueError(f"Unexpected value: {value}")
+
+    def _check_feature_count(self, layer: QgsMapLayer):
+        """Refuses a vector layer with more features than `process_max_features`.
+
+        Raises:
+            ValueError: If the layer has too many features.
+        """
+        max_features = self.context.process_max_features
+        if not max_features or not isinstance(layer, QgsVectorLayer):
+            return
+        # some providers only estimate the count, that's precise enough for a limit
+        if layer.featureCount() > max_features:
+            raise ValueError(f"Layer `{layer.title()}` has more than {max_features} features")
 
     def _destinations(
         self,
@@ -309,11 +326,11 @@ class ProcessRunner(MapRunner):
             ValueError: If an output is neither a file nor a literal value.
         """
         context = QgsProcessingContext()
-        feedback = QgsProcessingFeedback()
-        if self.context.progress is not None:
-            # the algorithm runs in this thread, so the signal calls it directly
-            feedback.progressChanged.connect(self.context.progress)
+        feedback = self.context.feedback or QgsProcessingFeedback()
         result, ok = algorithm.run(parameters, context, feedback)
+        # many algorithms stop their loop on cancel and still return what they have so far
+        if feedback.isCanceled():
+            raise RuntimeError(f"Algorithm `{algorithm.id()}` was canceled")
         if not ok:
             raise RuntimeError(f"Algorithm `{algorithm.id()}` failed: {feedback.textLog()}")
 

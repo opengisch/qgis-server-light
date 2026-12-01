@@ -140,6 +140,8 @@ class RedisStateProtocol(RedisProtocol):
     - `message`: The error message of a failed job.
     - `progress`: The percentage (0-100) the running job reported, only if it
       reports any. It is written while the job runs, outside the transaction.
+    - `cancel`: Set by the dispatcher to dismiss a job the worker took already.
+      The worker cancels the job and finishes it as `dismissed`.
 
     Attributes:
         job_queue_name: The name of the redis list the ids of the jobs are
@@ -149,6 +151,7 @@ class RedisStateProtocol(RedisProtocol):
             of the result data.
         job_message_key: The hash field holding the error message.
         job_progress_key: The hash field holding the progress in percent.
+        job_cancel_key: The hash field asking the worker to cancel the job.
         job_expire: Seconds the job hash is kept after it was submitted and
             again after it is finished.
     """
@@ -158,4 +161,5 @@ class RedisStateProtocol(RedisProtocol):
     job_result_content_type_key: str = "result_content_type"
     job_message_key: str = "message"
     job_progress_key: str = "progress"
+    job_cancel_key: str = "cancel"
     job_expire: int = 86400

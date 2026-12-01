@@ -3,13 +3,16 @@ import datetime
 import logging
 import math
 import pickle
+import shutil
 import signal
 import socket
 import threading
 import time
 from abc import abstractmethod
-from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
+from pathlib import Path
 
+from qgis.core import QgsProcessingFeedback
 from redis.backoff import ExponentialBackoff
 from redis.client import Pipeline, Redis
 from redis.exceptions import ConnectionError as RedisConnectionError
@@ -29,10 +32,14 @@ from qgis_server_light.interface.job.common.input import ExecutionMode, QslJobIn
 from qgis_server_light.interface.job.common.output import JobResult
 from qgis_server_light.interface.job.process.input import QslJobInfoExecuteProcess
 from qgis_server_light.worker.engine import Engine, EngineContext
+from qgis_server_light.worker.job_guard import JobDismissedError, JobGuard
 
 DEFAULT_DATA_ROOT = "/io/data"
 DEFAULT_SVG_PATH = "/io/svg"
 DEFAULT_PROCESS_OUTPUT_DIR = "/io/process_output"
+DEFAULT_PROCESS_TIMEOUT = 3600
+DEFAULT_PROCESS_MAX_OUTPUT_SIZE = 1024
+DEFAULT_PROCESS_MAX_FEATURES = 1000000
 DEFAULT_RUNNER_PLUGINS = ":".join(
     [
         "qgis_server_light.worker.runner.render.RenderRunner",
@@ -91,9 +98,12 @@ class RedisEngine(Engine):
         context: EngineContext,
         runner_plugins: list[str],
         svg_paths: list | None = None,
+        once: bool = False,
     ) -> None:
         self.boot_start = time.time()
         super().__init__(context, runner_plugins, svg_paths)
+        # the worker exits after one job, so every job runs in a fresh process
+        self.once = once
         # the worker only listens on the queue of its protocol
         self.queue_name = self.protocol.queue_name()
         self.shutdown = False
@@ -332,6 +342,9 @@ class RedisEngine(Engine):
         except Exception:
             self.report_crash(r)
             raise
+        # the loop only ends on its own with `once`. The worker doesn't unregister on
+        # purpose, its last beat keeps its processes advertised until the next worker
+        # booted, otherwise the consumer would see them vanish between two jobs
         exit(0)
 
     def report_crash(self, client: Redis):
@@ -385,8 +398,13 @@ class RedisEngine(Engine):
                         )
                         job_info_class = self.available_job_info_classes[job_info_class_name]
                         job_info = JsonParser().from_string(job_info_json, job_info_class)
-                        result: JobResult = self.process(job_info, self.job_progress(r, job_id))
+                        with self.job_guard(r, job_id, job_info, start_time) as feedback:
+                            result: JobResult = self.process(job_info, feedback)
                         self.succeed_job(job_id, job_info, result, p, start_time)
+                    except JobDismissedError as e:
+                        self.fail_job(job_id, job_info, e, p, start_time)
+                        # somebody asked for it, nothing went wrong
+                        logging.info(f"{job_id} {e}")
                     except Exception as e:
                         self.fail_job(job_id, job_info, e, p, start_time)
 
@@ -395,23 +413,31 @@ class RedisEngine(Engine):
                     finally:
                         p.execute()
                     logging.debug(f"Job duration: {time.time() - start_time}")
+                    if self.once:
+                        self.shutdown = True
             except (RedisConnectionError, TimeoutError) as _:
                 self.wait_for_connection(r, redis_url)
                 continue
 
-    def job_progress(self, client: Redis, job_id: str) -> Callable[[float], None] | None:
-        """What takes the progress the job reports while it runs.
+    def job_guard(
+        self, client: Redis, job_id: str, job_info: QslJobInfoParameter, start_time: float
+    ) -> AbstractContextManager[QgsProcessingFeedback | None]:
+        """What watches the job while it runs, it hands out the feedback the job
+        reports its progress to and is canceled through.
 
         Args:
             client: The redis client.
             job_id: The unique identifier of the job.
+            job_info: The job info of the job.
+            start_time: The time the job was taken from the queue.
 
         Returns:
-            The callable taking the progress in percent, `None` if nobody listens.
+            The context manager around the job, giving the feedback, `None` if nobody
+            listens.
         """
         # map related jobs are short and their result is waited for anyway,
-        # nobody asks for their progress
-        return None
+        # nobody asks for their progress or stops them
+        return nullcontext()
 
     @abstractmethod
     def succeed_job(
@@ -545,8 +571,50 @@ class RedisStateEngine(RedisEngine):
         if job_info is None or job_info.execution_mode == ExecutionMode.SYNC:
             pipeline.publish(self.protocol.channel(job_id), status)
 
-    def job_progress(self, client: Redis, job_id: str) -> JobProgress:
-        return JobProgress(client, self.protocol.job_key(job_id), self.protocol.job_progress_key)
+    def job_guard(
+        self, client: Redis, job_id: str, job_info: QslJobInfoParameter, start_time: float
+    ) -> JobGuard:
+        job_key = self.protocol.job_key(job_id)
+        feedback = QgsProcessingFeedback()
+        # the algorithm runs in this thread, so the signal calls it directly
+        feedback.progressChanged.connect(
+            JobProgress(client, job_key, self.protocol.job_progress_key)
+        )
+        output_dir = self.context.process_output_dir
+        return JobGuard(
+            feedback,
+            dismissed=lambda: bool(client.hexists(job_key, self.protocol.job_cancel_key)),
+            abandon=lambda reason: self.abandon_job(client, job_id, job_info, reason, start_time),
+            timeout=self.context.process_timeout,
+            output_dir=Path(output_dir, job_id) if output_dir is not None else None,
+            max_output_size=self.context.process_max_output_size,
+        )
+
+    def abandon_job(
+        self,
+        client: Redis,
+        job_id: str,
+        job_info: QslJobInfoParameter,
+        reason: Exception,
+        start_time: float,
+    ):
+        """Finishes a job which didn't stop after it was canceled, right before the
+        worker exits. It runs in the thread of the guard, the thread of the worker is
+        still stuck in the algorithm, so it has its own pipeline.
+
+        Args:
+            client: The redis client.
+            job_id: The unique identifier of the job.
+            job_info: The job info of the job.
+            reason: Why the job was canceled.
+            start_time: The time the job was taken from the queue.
+        """
+        pipeline = client.pipeline()
+        self.fail_job(job_id, job_info, reason, pipeline, start_time)
+        pipeline.execute()
+        if self.context.process_output_dir is not None:
+            shutil.rmtree(Path(self.context.process_output_dir, job_id), ignore_errors=True)
+        self.unregister_worker(client)
 
     def succeed_job(
         self,
@@ -573,7 +641,8 @@ class RedisStateEngine(RedisEngine):
         start_time: float,
     ):
         pipeline.hset(self.protocol.job_key(job_id), self.protocol.job_message_key, str(error))
-        self.finish_job(job_id, job_info, pipeline, Status.FAILURE.value, start_time)
+        status = Status.DISMISSED if isinstance(error, JobDismissedError) else Status.FAILURE
+        self.finish_job(job_id, job_info, pipeline, status.value, start_time)
 
 
 engine_classes: dict[str, type[RedisEngine]] = {
@@ -648,6 +717,40 @@ def main() -> None:
     )
 
     parser.add_argument(
+        "--process-timeout",
+        type=float,
+        help="Seconds a process job may run before it is canceled, 0 for no limit. Only "
+        f"used when the worker boots with the process runner. Defaults to "
+        f"{DEFAULT_PROCESS_TIMEOUT}",
+        default=DEFAULT_PROCESS_TIMEOUT,
+    )
+
+    parser.add_argument(
+        "--process-max-output-size",
+        type=int,
+        help="Megabytes a process job may write before it is canceled, 0 for no limit. "
+        "Only used when the worker boots with the process runner. Defaults to "
+        f"{DEFAULT_PROCESS_MAX_OUTPUT_SIZE}",
+        default=DEFAULT_PROCESS_MAX_OUTPUT_SIZE,
+    )
+
+    parser.add_argument(
+        "--process-max-features",
+        type=int,
+        help="Features a vector layer input of a process job may have, 0 for no limit. "
+        "Only used when the worker boots with the process runner. Defaults to "
+        f"{DEFAULT_PROCESS_MAX_FEATURES}",
+        default=DEFAULT_PROCESS_MAX_FEATURES,
+    )
+
+    parser.add_argument(
+        "--once",
+        action="store_true",
+        help="Exit after one job, so every job runs in a fresh process. The worker has "
+        "to be started again for the next job, e.g. by a loop around it.",
+    )
+
+    parser.add_argument(
         "--engine",
         type=str,
         choices=list(engine_classes),
@@ -679,9 +782,14 @@ def main() -> None:
             process_allowlist,
             args.process_output_dir,
             process_internal_allowlist,
+            # 0 means no limit, the context knows no limit as `None`
+            process_timeout=args.process_timeout or None,
+            process_max_output_size=args.process_max_output_size * 1024 * 1024 or None,
+            process_max_features=args.process_max_features or None,
         ),
         runner_plugins,
         svg_paths=svg_paths,
+        once=args.once,
     )
     engine.run(
         args.redis_url,

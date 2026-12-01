@@ -1,5 +1,7 @@
 import uuid
 
+from qgis.core import QgsProcessingFeedback
+
 from qgis_server_light.interface.job.process.input import (
     ExecuteInput,
     QslJobInfoExecuteProcess,
@@ -72,9 +74,11 @@ class TestEngineProcess:
         )
 
         reported_progress = []
-        engine.process(job_info, reported_progress.append)
-        # the runner reported through the progress the engine handed over
+        feedback = QgsProcessingFeedback()
+        feedback.progressChanged.connect(reported_progress.append)
+        engine.process(job_info, feedback)
+        # the runner reported through the feedback the engine handed over
         assert reported_progress == [50.0, 100.0]
         # but only in its own copy of the context, the next job of the engine starts
         # without anybody listening
-        assert engine.context.progress is None
+        assert engine.context.feedback is None

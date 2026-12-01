@@ -11,6 +11,7 @@ class Status(Enum):
     FAILURE = "failed"
     RUNNING = "running"
     QUEUED = "queued"
+    DISMISSED = "dismissed"
 
 
 @dataclass
@@ -42,7 +43,7 @@ class JobState:
         status: The current status of the job.
         last_update: ISO timestamp of the last status change.
         result: The result of a succeeded job.
-        message: The error message of a failed job.
+        message: The error message of a failed job, or why a dismissed one stopped.
         progress: The percentage (0-100) the job reported last, `None` if it
             reported none (yet).
     """
@@ -57,4 +58,4 @@ class JobState:
     @property
     def finished(self) -> bool:
         """If the job reached a final status, nothing changes on it anymore."""
-        return self.status in (Status.SUCCESS, Status.FAILURE)
+        return self.status in (Status.SUCCESS, Status.FAILURE, Status.DISMISSED)

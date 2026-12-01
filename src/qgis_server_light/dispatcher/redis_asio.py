@@ -343,6 +343,41 @@ class RedisStateQueue(RedisDispatcher, RedisStateProtocol):
             await p.execute()
         logging.info(f"{job_id} submitted")
 
+    async def dismiss(self, job_id: str) -> JobState | None:
+        """Dismisses a job. A queued job is taken off the queue and is dismissed right
+        away. A job a worker took already gets the cancel flag, the worker cancels it
+        and finishes it as dismissed, so its state changes a moment later. A finished
+        job stays as it is, there is nothing left to stop.
+
+        Args:
+            job_id: The unique identifier of the job.
+
+        Returns:
+            The state of the job after dismissing, `None` if the job does not exist
+            (anymore).
+        """
+        job_state = await self.state(job_id)
+        if job_state is None or job_state.finished:
+            return job_state
+        async with self.client.pipeline() as p:
+            # in one transaction, so a worker taking the job meanwhile still sees the flag
+            await p.lrem(self.queue_name(), 0, job_id)
+            await p.hset(self.job_key(job_id), self.job_cancel_key, 1)
+            removed, _ = await p.execute()
+        if removed:
+            # no worker will ever see the job, so the dispatcher finishes it itself
+            async with self.client.pipeline() as p:
+                await p.hset(self.job_key(job_id), self.job_message_key, "The job was dismissed.")
+                await self.set_job_runtime_status(
+                    job_id, p, Status.DISMISSED.value, time.time(), execute=False
+                )
+                await p.expire(self.job_key(job_id), self.job_expire)
+                # a dispatcher waiting for a synchronous job wakes up
+                await p.publish(self.channel(job_id), Status.DISMISSED.value)
+                await p.execute()
+        logging.info(f"{job_id} dismissed")
+        return await self.state(job_id)
+
     async def state(self, job_id: str) -> JobState | None:
         """Reads the current state of the job from its job hash.
 

@@ -2,6 +2,7 @@ import json
 import uuid
 
 import pytest
+from qgis.core import QgsProcessingFeedback
 from xsdata.formats.dataclass.parsers import JsonParser
 
 from qgis_server_light.interface.job.common.output import JobResult
@@ -575,15 +576,18 @@ class TestProcessRunnerIntegration:
             ),
         )
 
-        # we listen to the progress the way the engine does, through the context
+        # we listen to the progress the way the engine does, through the feedback in the
+        # context
         reported_progress = []
+        feedback = QgsProcessingFeedback()
+        feedback.progressChanged.connect(reported_progress.append)
         runner = ProcessRunner(
             process_qgis_app,
             JobContext(
                 base_path=data_path,
                 process_allowlist=["native:exportlayersinformation"],
                 process_output_dir=tmp_path,
-                progress=reported_progress.append,
+                feedback=feedback,
             ),
             job_info,
             {},

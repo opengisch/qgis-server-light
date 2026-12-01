@@ -5,8 +5,9 @@ import json
 import logging
 import uuid
 from abc import ABC
-from collections.abc import Callable
 from dataclasses import asdict, dataclass
+
+from qgis.core import QgsProcessingFeedback
 
 from qgis_server_light.interface.job.common.input import QslJobInfoParameter
 from qgis_server_light.interface.job.common.output import JobResult
@@ -120,7 +121,7 @@ class Engine(ABC):  # noqa: B024
             raise RuntimeError(f"Type {type(job_info)} not supported") from e
 
     def process(
-        self, job_info: QslJobInfoParameter, progress: Callable[[float], None] | None = None
+        self, job_info: QslJobInfoParameter, feedback: QgsProcessingFeedback | None = None
     ) -> JobResult:
         """Hands the job to the runner which is responsible for it.
 
@@ -129,7 +130,8 @@ class Engine(ABC):  # noqa: B024
 
         Args:
             job_info: The job to solve.
-            progress: Takes the progress the job reports, `None` if nobody listens.
+            feedback: The feedback the job reports its progress to and is canceled
+                through, `None` if nobody listens.
 
         Returns:
             The result the runner produced.
@@ -137,7 +139,7 @@ class Engine(ABC):  # noqa: B024
         self.layer_cache.evict_expired()
         runner_class = self.runner_plugin_by_job_info(job_info)
         context = JobContext(**asdict(self.context))
-        context.progress = progress
+        context.feedback = feedback
         runner = runner_class(
             self.qgis,
             context,
