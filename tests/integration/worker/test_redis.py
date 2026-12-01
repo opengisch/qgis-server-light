@@ -1,3 +1,4 @@
+import logging
 import pickle
 import socket
 from unittest.mock import ANY, Mock, call
@@ -22,6 +23,7 @@ from qgis_server_light.interface.job.render.input import (
 from qgis_server_light.interface.worker.info import EngineInfo, QgisInfo
 from qgis_server_light.interface.worker.info import Status as EngineStatus
 from qgis_server_light.worker.engine import EngineContext
+from qgis_server_light.worker.job_guard import JobDismissedError, JobLimitExceededError
 from qgis_server_light.worker.redis import (
     DEFAULT_RUNNER_PLUGINS,
     JobProgress,
@@ -242,6 +244,75 @@ class TestRedisEngineServeJobs:
         assert client.hset.mock_calls == [call("job:job_1", "progress", 37)]
         assert call.hset("job:job_1", "progress", 37) not in pipeline.mock_calls
 
+    def test_dismissed_job_is_logged_as_info(self, client, monkeypatch, caplog):
+        # a process job is waiting in the queue of the state engine
+        engine = StateEngineWithoutQgis()
+        engine.available_job_info_classes = {"QslJobInfoExecuteProcess": QslJobInfoExecuteProcess}
+        client.blpop.return_value = ("jobs:process", "job_1")
+        client.hget.side_effect = [
+            JsonSerializer().render(
+                QslJobInfoExecuteProcess(
+                    id="job_1",
+                    type="QslJobInfoExecuteProcess",
+                    job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+                )
+            ),
+            "QslJobInfoExecuteProcess",
+        ]
+        client.hexists.return_value = False
+
+        # somebody dismissed the job while it ran, meanwhile the worker is told to stop,
+        # so this stays the only job it takes
+        def process(job_info, feedback):
+            engine.shutdown = True
+            raise JobDismissedError("The job was dismissed.")
+
+        monkeypatch.setattr(engine, "process", process)
+        pipeline = Mock()
+        with caplog.at_level(logging.INFO):
+            engine.serve_jobs(client, pipeline, "redis://qsl-redis:6379")
+
+        assert call.hset("job:job_1", "status", "dismissed") in pipeline.mock_calls
+        # it is what somebody asked for, no error with a traceback
+        assert [(record.levelname, record.getMessage()) for record in caplog.records] == [
+            ("INFO", "job_1 The job was dismissed.")
+        ]
+
+    def test_once_takes_one_job_only(self, client, monkeypatch):
+        # a process-worker started with `--once`, the queue holds more than one job
+        engine = StateEngineWithoutQgis()
+        engine.once = True
+        engine.available_job_info_classes = {"QslJobInfoExecuteProcess": QslJobInfoExecuteProcess}
+        client.blpop.return_value = ("jobs:process", "job_1")
+        client.hget.side_effect = [
+            JsonSerializer().render(
+                QslJobInfoExecuteProcess(
+                    id="job_1",
+                    type="QslJobInfoExecuteProcess",
+                    job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+                )
+            ),
+            "QslJobInfoExecuteProcess",
+        ]
+        client.hexists.return_value = False
+        processed = []
+
+        # nobody tells the worker to stop this time
+        def process(job_info, feedback):
+            processed.append(job_info.id)
+            return JobResult(
+                id="job_1",
+                data=b'{"outputs": [], "log": ""}',
+                content_type="application/qgis-server-light.interface.job.process.ProcessResult",
+            )
+
+        monkeypatch.setattr(engine, "process", process)
+        engine.serve_jobs(client, Mock(), "redis://qsl-redis:6379")
+
+        # the loop ended on its own after the first job
+        assert processed == ["job_1"]
+        client.blpop.assert_called_once()
+
 
 class TestJobProgress:
     def test_writes_full_percent(self, client):
@@ -318,6 +389,21 @@ class TestRedisEngineCrash:
         # the last beat is still the one from registering
         info_json = client.pipeline.return_value.hset.call_args.kwargs["mapping"]["info"]
         assert JsonParser().from_string(info_json, EngineInfo).status == EngineStatus.STARTING
+
+    def test_once_exits_without_unregistering(self, engine, client, monkeypatch):
+        client.smembers.return_value = set()
+        monkeypatch.setattr(engine, "start", Mock(return_value=client))
+        monkeypatch.setattr(engine, "start_heartbeat_worker", Mock())
+        # the job loop of a `--once` worker ends after its job
+        monkeypatch.setattr(engine, "serve_jobs", Mock())
+
+        with pytest.raises(SystemExit) as exit_info:
+            engine.run("redis://qsl-redis:6379")
+        assert exit_info.value.code == 0
+        # the worker stays in the list until its last beat is too old, so its processes
+        # don't vanish until the next worker booted
+        client.srem.assert_not_called()
+        client.delete.assert_not_called()
 
     def test_crash_report_without_redis_is_only_logged(self, engine, client, caplog):
         # redis is gone as well, the original error must not be covered by a redis one
@@ -492,6 +578,75 @@ class TestRedisStateEngine:
             call.execute(),
             call.publish("notifications:my_cool_id", "failed"),
         ]
+
+    def test_fail_job_dismissed(self, engine, pipeline, job_info):
+        # the guard canceled the job because somebody dismissed it, that's no failure
+        engine.fail_job(
+            "my_cool_id", job_info, JobDismissedError("The job was dismissed."), pipeline, 0.0
+        )
+        assert pipeline.mock_calls == [
+            call.hset("job:my_cool_id", "message", "The job was dismissed."),
+            call.expire("job:my_cool_id", 86400),
+            call.hset("job:my_cool_id", "status", "dismissed"),
+            call.hset("job:my_cool_id", "timestamp.dismissed", ANY),
+            call.hset("job:my_cool_id", "timestamp.last_update", ANY),
+            call.hset("job:my_cool_id", "duration", ANY),
+            call.execute(),
+            # the job was executed synchronously, its waiting dispatcher wakes up
+            call.publish("notifications:my_cool_id", "dismissed"),
+        ]
+
+    def test_abandon_job(self, engine, client, job_info, tmp_path):
+        # the algorithm wrote half of its output when the guard gave up on it
+        engine.context = EngineContext(base_path="/io/data", process_output_dir=tmp_path)
+        (tmp_path / "my_cool_id").mkdir()
+        (tmp_path / "my_cool_id" / "OUTPUT.geojson").write_text('{"type": "Feat')
+
+        engine.abandon_job(
+            client,
+            "my_cool_id",
+            job_info,
+            JobLimitExceededError("The job ran longer than 3600.0 seconds."),
+            0.0,
+        )
+
+        # the job is failed for good with its own pipeline, the one of the job loop is
+        # held by the thread stuck in the algorithm
+        assert client.pipeline.return_value.mock_calls == [
+            call.hset("job:my_cool_id", "message", "The job ran longer than 3600.0 seconds."),
+            call.expire("job:my_cool_id", 86400),
+            call.hset("job:my_cool_id", "status", "failed"),
+            call.hset("job:my_cool_id", "timestamp.failed", ANY),
+            call.hset("job:my_cool_id", "timestamp.last_update", ANY),
+            call.hset("job:my_cool_id", "duration", ANY),
+            call.execute(),
+            # the notification of the waiting dispatcher is sent before the worker leaves
+            call.publish("notifications:my_cool_id", "failed"),
+            call.execute(),
+        ]
+        # no half written files stay behind
+        assert not (tmp_path / "my_cool_id").exists()
+        # the worker leaves right after, it says goodbye before
+        client.srem.assert_called_once_with("workers", "worker_id")
+        client.delete.assert_called_once_with("worker:worker_id")
+
+    def test_job_guard_of_a_process_job(self, engine, client, job_info, tmp_path):
+        # the process-worker was started with limits
+        engine.context = EngineContext(
+            base_path="/io/data",
+            process_output_dir=tmp_path,
+            process_timeout=3600.0,
+            process_max_output_size=1024 * 1024 * 1024,
+        )
+        guard = engine.job_guard(client, "my_cool_id", job_info, 0.0)
+        # the dispatcher dismisses with the cancel flag in the job hash
+        client.hexists.return_value = True
+        assert guard.dismissed() is True
+        client.hexists.assert_called_once_with("job:my_cool_id", "cancel")
+        # the limits of the worker apply, the outputs are counted in the dir of the job
+        assert guard.timeout == 3600.0
+        assert guard.max_output_size == 1024 * 1024 * 1024
+        assert guard.output_dir == tmp_path / "my_cool_id"
 
 
 class TestRedisPublishEngine:

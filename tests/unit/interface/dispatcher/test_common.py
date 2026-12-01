@@ -61,6 +61,8 @@ class TestJobState(DataclassTest):
             (Status.RUNNING, False),
             (Status.SUCCESS, True),
             (Status.FAILURE, True),
+            # a dismissed job never runs again
+            (Status.DISMISSED, True),
         ],
     )
     def test_finished(self, status, expected):

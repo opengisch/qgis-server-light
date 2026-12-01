@@ -600,3 +600,70 @@ class TestRedisStateQueue:
             call.hgetall("job:my_cool_id"),
             call.hgetall("job:my_cool_id"),
         ]
+
+    def test_dismiss_missing(self, client, pipeline):
+        # the job expired already or never existed, redis answers an empty hash
+        client.hgetall.return_value = {}
+        assert asyncio.run(RedisStateQueue(client).dismiss("my_cool_id")) is None
+        # nothing is written, a cancel flag would leave a hash without status behind
+        assert pipeline.mock_calls == []
+
+    @pytest.mark.parametrize(
+        "job_hash,expected_status",
+        [
+            ({b"status": b"succeed"}, Status.SUCCESS),
+            ({b"status": b"failed"}, Status.FAILURE),
+            ({b"status": b"dismissed"}, Status.DISMISSED),
+        ],
+    )
+    def test_dismiss_finished_job_stays_as_it_is(self, client, pipeline, job_hash, expected_status):
+        # there is nothing left to stop, the state is answered unchanged
+        client.hgetall.return_value = job_hash
+        job_state = asyncio.run(RedisStateQueue(client).dismiss("my_cool_id"))
+        assert job_state.status == expected_status
+        assert pipeline.mock_calls == []
+
+    def test_dismiss_queued_job(self, client, pipeline):
+        # the job waits in the queue, the dispatcher reads it once before and once after
+        client.hgetall.side_effect = [
+            {b"status": b"queued"},
+            {b"status": b"dismissed", b"message": b"The job was dismissed."},
+        ]
+        # LREM found the job in the queue, so no worker will ever take it
+        pipeline.execute.side_effect = [[1, 1], []]
+
+        job_state = asyncio.run(RedisStateQueue(client).dismiss("my_cool_id"))
+
+        assert job_state.status == Status.DISMISSED
+        assert pipeline.mock_calls == [
+            # off the queue and the flag in one transaction, a worker taking the job in
+            # between still sees the flag
+            call.lrem("jobs:process", 0, "my_cool_id"),
+            call.hset("job:my_cool_id", "cancel", 1),
+            call.execute(),
+            # no worker finishes it, so the dispatcher does
+            call.hset("job:my_cool_id", "message", "The job was dismissed."),
+            call.hset("job:my_cool_id", "status", "dismissed"),
+            call.hset("job:my_cool_id", "timestamp.dismissed", ANY),
+            call.hset("job:my_cool_id", "timestamp.last_update", ANY),
+            call.hset("job:my_cool_id", "duration", ANY),
+            call.expire("job:my_cool_id", 86400),
+            # a dispatcher waiting for the synchronous job wakes up
+            call.publish("notifications:my_cool_id", "dismissed"),
+            call.execute(),
+        ]
+
+    def test_dismiss_running_job_only_sets_the_flag(self, client, pipeline):
+        # a worker took the job already, it is not in the queue anymore
+        client.hgetall.return_value = {b"status": b"running"}
+        pipeline.execute.return_value = [0, 1]
+
+        job_state = asyncio.run(RedisStateQueue(client).dismiss("my_cool_id"))
+
+        # the worker cancels the job and finishes it as dismissed, until then it runs
+        assert job_state.status == Status.RUNNING
+        assert pipeline.mock_calls == [
+            call.lrem("jobs:process", 0, "my_cool_id"),
+            call.hset("job:my_cool_id", "cancel", 1),
+            call.execute(),
+        ]

@@ -596,6 +596,134 @@ class TestProcessRunnerIntegration:
         # the algorithm reports once per layer, half way and done
         assert reported_progress == [50.0, 100.0]
 
+    def test_execute_canceled_job_removes_job_dir(
+        self, process_qgis_app, data_path, tmp_path, placenames_layer
+    ):
+        job_id = str(uuid.uuid4())
+        job_info = QslJobInfoExecuteProcess(
+            id=job_id,
+            type=QslJobInfoExecuteProcess.__name__,
+            job=QslJobParameterExecuteProcess(
+                process_id="native:centroids",
+                inputs=[ExecuteInput("INPUT", [placenames_layer])],
+            ),
+        )
+        # the guard of the worker canceled the job before the algorithm got far, it
+        # stops its loop and still answers ok with what it has so far
+        feedback = QgsProcessingFeedback()
+        feedback.cancel()
+
+        runner = ProcessRunner(
+            process_qgis_app,
+            JobContext(
+                base_path=data_path,
+                process_allowlist=["native:centroids"],
+                process_output_dir=tmp_path,
+                feedback=feedback,
+            ),
+            job_info,
+            {},
+        )
+        # a partial output is no result, the job fails and leaves no files behind
+        with pytest.raises(RuntimeError, match="native:centroids` was canceled"):
+            runner.run()
+        assert not (tmp_path / job_id).exists()
+
+    def test_execute_layer_with_too_many_features_refused(
+        self, process_qgis_app, data_path, tmp_path, placenames_layer
+    ):
+        job_id = str(uuid.uuid4())
+        job_info = QslJobInfoExecuteProcess(
+            id=job_id,
+            type=QslJobInfoExecuteProcess.__name__,
+            job=QslJobParameterExecuteProcess(
+                process_id="native:centroids",
+                inputs=[ExecuteInput("INPUT", [placenames_layer])],
+            ),
+        )
+
+        runner = ProcessRunner(
+            process_qgis_app,
+            JobContext(
+                base_path=data_path,
+                process_allowlist=["native:centroids"],
+                process_output_dir=tmp_path,
+                # the placenames have 93 features, one too many
+                process_max_features=92,
+            ),
+            job_info,
+            {},
+        )
+        # refused before the algorithm runs, so nothing is written
+        with pytest.raises(ValueError, match="`test-local-gpkg` has more than 92 features"):
+            runner.run()
+        assert not (tmp_path / job_id).exists()
+
+    @pytest.mark.parametrize(
+        "process_max_features",
+        [
+            # the placenames have exactly as many features as allowed
+            93,
+            # no limit configured
+            None,
+        ],
+    )
+    def test_execute_layer_within_max_features(
+        self, process_qgis_app, data_path, tmp_path, placenames_layer, process_max_features
+    ):
+        job_id = str(uuid.uuid4())
+        job_info = QslJobInfoExecuteProcess(
+            id=job_id,
+            type=QslJobInfoExecuteProcess.__name__,
+            job=QslJobParameterExecuteProcess(
+                process_id="native:centroids",
+                inputs=[ExecuteInput("INPUT", [placenames_layer])],
+            ),
+        )
+
+        runner = ProcessRunner(
+            process_qgis_app,
+            JobContext(
+                base_path=data_path,
+                process_allowlist=["native:centroids"],
+                process_output_dir=tmp_path,
+                process_max_features=process_max_features,
+            ),
+            job_info,
+            {},
+        )
+        runner.run()
+        centroids = json.loads((tmp_path / job_id / "OUTPUT.geojson").read_text())
+        assert len(centroids["features"]) == 93
+
+    def test_execute_raster_has_no_feature_limit(
+        self, process_qgis_app, data_path, tmp_path, geotiff_layer
+    ):
+        job_id = str(uuid.uuid4())
+        job_info = QslJobInfoExecuteProcess(
+            id=job_id,
+            type=QslJobInfoExecuteProcess.__name__,
+            job=QslJobParameterExecuteProcess(
+                process_id="native:polygonfromlayerextent",
+                inputs=[ExecuteInput("INPUT", [geotiff_layer])],
+            ),
+        )
+
+        runner = ProcessRunner(
+            process_qgis_app,
+            JobContext(
+                base_path=data_path,
+                process_allowlist=["native:polygonfromlayerextent"],
+                process_output_dir=tmp_path,
+                # a raster has pixels and no features, the limit doesn't apply to it
+                process_max_features=1,
+            ),
+            job_info,
+            {},
+        )
+        runner.run()
+        assert (tmp_path / job_id / "OUTPUT.geojson").exists()
+
 
 class TestProcessRunnerPrepare:
     def test_prepare_adds_native_algorithms_once(self, process_qgis_app):
