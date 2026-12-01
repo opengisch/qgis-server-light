@@ -6,7 +6,7 @@ import zlib
 from abc import ABC
 from base64 import urlsafe_b64decode
 from collections.abc import MutableMapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from fpng_py import CompressionFlags, fpng_encode_image_to_memory
@@ -21,6 +21,7 @@ from qgis.core import (
     QgsMapLayer,
     QgsMapSettings,
     QgsOgcUtils,
+    QgsProcessingFeedback,
     QgsProviderRegistry,
     QgsRasterLayer,
     QgsRectangle,
@@ -38,7 +39,39 @@ from qgis_server_light.interface.job.common.input import (
 
 @dataclass
 class JobContext:
+    """What a runner needs to know about the worker it runs on. The engine hands each job
+    its own copy.
+
+    Attributes:
+        base_path: The absolute path to the data dir.
+        process_allowlist: The ids of the QGIS algorithms the worker serves as processes.
+        process_output_dir: The absolute path to the dir the processes write their
+            outputs to, each job into its own sub dir. Only the process runner needs
+            it, it refuses to run without.
+        process_internal_allowlist: The ids of the QGIS algorithms the worker serves as
+            processes for internal use of the consumer only, they must not be published.
+        process_timeout: Seconds a process job may run, `None` for no limit.
+        process_max_output_size: Bytes a process job may write, `None` for no limit.
+        process_max_features: Features a vector layer input of a process may have,
+            `None` for no limit.
+        feedback: The feedback a process job runs with, the engine reads the progress
+            from it and cancels the job through it. It is set by the engine per job,
+            `None` if nobody listens.
+    """
+
     base_path: str | Path
+    process_allowlist: list[str] = field(default_factory=list)
+    process_output_dir: str | Path | None = None
+    process_internal_allowlist: list[str] = field(default_factory=list)
+    process_timeout: float | None = None
+    process_max_output_size: int | None = None
+    process_max_features: int | None = None
+    feedback: QgsProcessingFeedback | None = None
+
+    @property
+    def served_process_ids(self) -> list[str]:
+        """The ids of all algorithms the worker serves, published or internal."""
+        return self.process_allowlist + self.process_internal_allowlist
 
 
 class Runner(ABC):
@@ -57,6 +90,16 @@ class Runner(ABC):
     def run(self):
         # This is an abstract base class which is not runnable itself
         raise NotImplementedError()
+
+    @classmethod  # noqa: B027
+    def prepare(cls, qgis: QgsApplication) -> None:
+        """Sets up what the runner needs from QGIS before it gets its first job. The
+        engine calls it once per runner it boots with, so a worker only pays for the
+        runners it actually serves. Most runners need nothing.
+
+        Args:
+            qgis: The QGIS application of the worker.
+        """
 
     @classmethod
     def deserialize_job_info(cls, job_info: bytes):

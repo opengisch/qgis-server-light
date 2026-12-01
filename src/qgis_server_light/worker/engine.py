@@ -3,10 +3,11 @@ import importlib
 import inspect
 import json
 import logging
-import pathlib
 import uuid
 from abc import ABC
 from dataclasses import asdict, dataclass
+
+from qgis.core import QgsProcessingFeedback
 
 from qgis_server_light.interface.job.common.input import QslJobInfoParameter
 from qgis_server_light.interface.job.common.output import JobResult
@@ -21,8 +22,10 @@ from qgis_server_light.worker.runner.common import JobContext, Runner
 
 
 @dataclass
-class EngineContext:
-    base_path: str | pathlib.Path
+class EngineContext(JobContext):
+    """The engine hands its context on to every job, so it carries exactly the
+    attributes of `JobContext`. A new attribute is therefore added in one place only.
+    """
 
 
 class Engine(ABC):  # noqa: B024
@@ -52,6 +55,8 @@ class Engine(ABC):  # noqa: B024
         for path in worker_plugins:
             loaded_class = self._load_runner_class(path)
             if loaded_class is not None:
+                # the runner sets up what it needs from QGIS before any job comes in
+                loaded_class.prepare(self.qgis)
                 self.available_runner_classes[path] = loaded_class
                 self.available_runner_classes_by_job_info[loaded_class.job_info_class.__name__] = (
                     loaded_class
@@ -115,12 +120,29 @@ class Engine(ABC):  # noqa: B024
         except KeyError as e:
             raise RuntimeError(f"Type {type(job_info)} not supported") from e
 
-    def process(self, job_info: QslJobInfoParameter) -> JobResult:
+    def process(
+        self, job_info: QslJobInfoParameter, feedback: QgsProcessingFeedback | None = None
+    ) -> JobResult:
+        """Hands the job to the runner which is responsible for it.
+
+        Every runner gets its own copy of the context, so a runner can't change
+        what the next job sees.
+
+        Args:
+            job_info: The job to solve.
+            feedback: The feedback the job reports its progress to and is canceled
+                through, `None` if nobody listens.
+
+        Returns:
+            The result the runner produced.
+        """
         self.layer_cache.evict_expired()
         runner_class = self.runner_plugin_by_job_info(job_info)
+        context = JobContext(**asdict(self.context))
+        context.feedback = feedback
         runner = runner_class(
             self.qgis,
-            JobContext(self.context.base_path),
+            context,
             job_info,
             layer_cache=self.layer_cache,
         )
