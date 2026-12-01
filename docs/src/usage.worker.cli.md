@@ -79,7 +79,8 @@ its last heartbeat keeps its processes advertised until the next worker booted, 
 see them vanish between two jobs.
 
 The production image restarts the worker in a loop inside the container when `QSL_ONCE` is set (any non empty
-value). A loop is used rather than the restart policy of Docker or Kubernetes, which would apply its back-off to a
+value), the `process-worker` of `compose.yml` sets it by default (`QSL_PROCESS_WORKER_ONCE`, empty switches it
+off). A loop is used rather than the restart policy of Docker or Kubernetes, which would apply its back-off to a
 container exiting after every job. A worker exiting with an error ends the loop, then the restart policy takes
 over. The dev image doesn't know `QSL_ONCE`, it restarts the worker on changes of the code instead.
 
