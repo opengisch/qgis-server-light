@@ -319,10 +319,10 @@ class RedisEngine(Engine):
 
     def run(self, redis_url):
         """Connects to redis, registers the worker, starts the heartbeat and serves jobs
-        until the worker is told to stop. If something unexpected breaks the job loop,
-        the worker reports its crash to redis before it goes down with the very same
-        error, so the logs still show what happened. Exiting on purpose (a signal or
-        giving up on redis) is not a crash.
+        until the worker is told to stop, or with `once` until it served one. If
+        something unexpected breaks the job loop, the worker reports its crash to redis
+        before it goes down with the very same error, so the logs still show what
+        happened. Exiting on purpose (a signal or giving up on redis) is not a crash.
 
         Args:
             redis_url: The url of redis, e.g. `redis://qsl-redis:6379`.
@@ -365,9 +365,11 @@ class RedisEngine(Engine):
 
     def serve_jobs(self, r: Redis, p: Pipeline, redis_url: str):
         """The job loop: takes the next job from the queue, processes it and publishes
-        the result. A failing job is published as an error result, the loop goes on.
-        When the connection to redis is lost, the loop waits for it to come back and
-        carries on, the heartbeat thread takes care of advertising the worker again.
+        the result. A failing job is published as an error result, the loop goes on. A
+        dismissed job is delivered the same way, but only noted in the log, somebody
+        asked for it. With `once` the loop ends after the first job. When the connection
+        to redis is lost, the loop waits for it to come back and carries on, the
+        heartbeat thread takes care of advertising the worker again.
 
         Args:
             r: The redis client.
@@ -468,7 +470,7 @@ class RedisEngine(Engine):
         pipeline: Pipeline,
         start_time: float,
     ):
-        """Delivers the error of a job which failed.
+        """Delivers the error of a job which failed, or was dismissed while it ran.
 
         Args:
             job_id: The unique identifier of the job.

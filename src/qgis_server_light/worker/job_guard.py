@@ -66,11 +66,24 @@ class JobGuard:
         self.thread = threading.Thread(target=self.watch, name="job-guard", daemon=True)
 
     def __enter__(self) -> QgsProcessingFeedback:
+        """Starts the clock of the timeout and the watch.
+
+        Returns:
+            The feedback the job has to run with, it is the line the guard pulls on.
+        """
         self.started = time.monotonic()
         self.thread.start()
         return self.feedback
 
     def __exit__(self, exc_type, exc, traceback):
+        """Stops the watch once the job is over, however it ended. The error of a job the
+        guard canceled tells little more than "canceled", so it is replaced by the reason,
+        the original stays attached as cause.
+
+        Raises:
+            JobDismissedError: If the guard canceled the job because it was dismissed.
+            JobLimitExceededError: If the guard canceled the job because of a limit.
+        """
         self.finished.set()
         self.thread.join()
         # a job which finished before it noticed the cancel keeps its result
@@ -79,6 +92,11 @@ class JobGuard:
         return False
 
     def watch(self):
+        """The loop of the guard thread: it looks at the job every `check_interval`
+        seconds until the job is over or there is a reason to cancel it. After the cancel
+        it gives the job `cancel_grace` seconds to stop, a job ignoring it is abandoned
+        together with the worker process.
+        """
         while (reason := self.check()) is None:
             if self.finished.wait(self.check_interval):
                 return

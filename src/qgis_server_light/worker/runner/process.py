@@ -143,8 +143,8 @@ class ProcessRunner(MapRunner):
         """Run this runner.
 
         Every job writes into its own dir `{process_output_dir}/{job_id}`. If the
-        job fails, the dir is removed again, so only successful jobs leave files
-        behind.
+        job fails or is canceled, the dir is removed again, so only successful jobs
+        leave files behind.
 
         Returns:
             A JobResult with the ProcessResult as JSON.
@@ -233,7 +233,12 @@ class ProcessRunner(MapRunner):
         raise ValueError(f"Unexpected value: {value}")
 
     def _check_feature_count(self, layer: QgsMapLayer):
-        """Refuses a vector layer with more features than `process_max_features`.
+        """Refuses a vector layer with more features than `process_max_features`, before
+        the algorithm even starts on it. Rasters pass, their size says little about the
+        work an algorithm has with them.
+
+        Args:
+            layer: The layer which was loaded for an input.
 
         Raises:
             ValueError: If the layer has too many features.
@@ -311,7 +316,9 @@ class ProcessRunner(MapRunner):
     ) -> ProcessResult:
         """Runs the algorithm and collects its outputs. Outputs written to a
         file are referenced, all others are returned inline. For files the
-        destination the worker set counts, not the path QGIS returns.
+        destination the worker set counts, not the path QGIS returns. The algorithm
+        runs with the feedback of the job context, so whoever watches the job sees
+        its progress and can cancel it.
 
         Args:
             algorithm: The algorithm to run.
@@ -322,7 +329,7 @@ class ProcessRunner(MapRunner):
             The outputs and the log of the algorithm.
 
         Raises:
-            RuntimeError: If the algorithm failed.
+            RuntimeError: If the algorithm failed or was canceled.
             ValueError: If an output is neither a file nor a literal value.
         """
         context = QgsProcessingContext()

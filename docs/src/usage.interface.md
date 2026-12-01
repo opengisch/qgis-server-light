@@ -34,6 +34,10 @@ the job hash, which expires 24 hours after submit and again 24 hours after the j
 - `wait` waits maximum `to` seconds for the job to finish and returns its state. This is how a synchronous
   execution is done. The worker only notifies a waiting dispatcher if the job was submitted with
   `ExecutionMode.SYNC`, otherwise `wait` always runs into the timeout.
+- `dismiss` stops the job and returns its state. A queued job is taken off the queue and is `dismissed` right
+  away. A running job gets a cancel flag in its job hash, its worker cancels the QGIS algorithm and finishes the
+  job as `dismissed` a moment later (see [CLI](usage.worker.cli.md#limits-of-a-process-job)). A finished job stays
+  as it is, `None` is returned if the job does not exist (anymore).
 - `process_descriptions` reads the descriptions of the processes the alive process workers serve and merges
   them into one list. Workers on one redis should run the same QGIS and serve the same processes. If they don't,
   the description of the newest QGIS is taken and the process gets a `ProcessWarning`, so the deployment can be
