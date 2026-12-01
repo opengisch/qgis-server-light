@@ -173,6 +173,9 @@ class RedisDispatcher(RedisProtocol):
             job_id: The unique identifier of the job.
             job_parameter: The parameter for the job which should be executed.
 
+        Returns:
+            The job info carrying the job parameter.
+
         Raises:
             TypeError: If there is no job info for the type of the job parameter.
         """
@@ -193,6 +196,16 @@ class RedisDispatcher(RedisProtocol):
         start_time: float,
         execute: bool = True,
     ):
+        """Sets the status of the job together with its timestamps and duration.
+
+        Args:
+            job_id: The unique identifier of the job.
+            pipeline: The pipeline holding the transaction.
+            status: The status to set.
+            start_time: The time the job was posted, used for the duration.
+            execute: False if the caller adds more to the transaction and executes it
+                itself.
+        """
         duration = time.time() - start_time
         ts = datetime.datetime.now().isoformat()
         await pipeline.hset(self.job_key(job_id), self.job_status_key, status)
@@ -244,7 +257,11 @@ class RedisStateQueue(RedisDispatcher, RedisStateProtocol):
 
     async def process_descriptions(self) -> ProcessDescriptions:
         """The descriptions of the processes the alive process-workers serve, each worker
-        keeps its own in its hash. Empty as long as no process-worker is alive."""
+        keeps its own in its hash. Empty as long as no process-worker is alive.
+
+        Returns:
+            The processes merged over all workers, see `merge_process_descriptions`.
+        """
         served = []
         for worker in await self.alive_workers():
             processes_json = await self.client.hget(

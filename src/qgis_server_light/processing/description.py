@@ -1,6 +1,18 @@
 """This module translates QGIS processing algorithms into the process descriptions of the
 QGIS-Server-Light interface (`interface.job.process.description`), shaped along
-OGC API - Processes."""
+OGC API - Processes.
+
+The schemas are mapped with the strategy pattern. Each kind of QGIS parameter or output
+definition has its `SchemaStrategy`, `ProcessDescriptionMapper` picks it from a flat
+lookup table by the exact QGIS class. The layer strategies share the derivation of the
+`QslLayerMarker` as template method (`LayerSchemaStrategy.map_schema`), each one only
+tells which source types it accepts.
+
+It was chosen because QGIS knows many definition classes and each one maps differently.
+Supporting a new one is one strategy and one entry in the table, nothing else changes. The
+exact class is looked up on purpose: a QGIS subclass is never served by accident through
+its parent, a definition without strategy is unsupported and its algorithm is skipped.
+"""
 
 import sys
 from abc import ABC, abstractmethod
@@ -46,6 +58,14 @@ class SchemaStrategy[D: QgsProcessingParameterDefinition | QgsProcessingOutputDe
 
     @abstractmethod
     def map_schema(self, definition: D) -> Schema:
+        """The schema of a single value of the parameter or output.
+
+        Args:
+            definition: The QGIS parameter or output definition.
+
+        Returns:
+            The schema of the value.
+        """
         raise NotImplementedError
 
     def occurs(self, definition: D, optional: bool) -> tuple[int, int | str]:
@@ -54,11 +74,15 @@ class SchemaStrategy[D: QgsProcessingParameterDefinition | QgsProcessingOutputDe
         Args:
             definition: The QGIS parameter definition.
             optional: If the parameter is optional.
+
+        Returns:
+            The minimal and the maximal number, a single value by default.
         """
         return (0 if optional else 1), 1
 
     @staticmethod
     def default(definition: QgsProcessingParameterDefinition):
+        """The default of the parameter, `None` if it has none."""
         default = definition.defaultValue()
         # QGIS hands out a NULL QVariant for a parameter without default, it is no value
         if isinstance(default, QVariant) and default.isNull():
@@ -87,6 +111,8 @@ class LiteralOutputSchemaStrategy(SchemaStrategy[QgsProcessingOutputDefinition])
 
 
 class NumberSchemaStrategy(SchemaStrategy[QgsProcessingParameterNumber]):
+    """A number with its bounds, `number` or `integer` as QGIS types it."""
+
     def bounds(self, definition: QgsProcessingParameterNumber) -> tuple[float | None, float | None]:
         """The bounds of the number, `None` where QGIS sets no bound."""
         if (minimum := definition.minimum()) <= -sys.float_info.max:
@@ -96,7 +122,8 @@ class NumberSchemaStrategy(SchemaStrategy[QgsProcessingParameterNumber]):
         return minimum, maximum
 
     def map_schema(self, definition: QgsProcessingParameterNumber) -> Schema:
-        """
+        """The schema of the number, the bounds QGIS sets are its minimum and maximum.
+
         Raises:
             ValueError: If the number type is not supported.
         """
@@ -125,7 +152,9 @@ class EnumSchemaStrategy(SchemaStrategy[QgsProcessingParameterEnum]):
     static strings, otherwise the index of the option, as QGIS expects it."""
 
     def map_schema(self, definition: QgsProcessingParameterEnum) -> Schema:
-        """
+        """The schema of the enum, each option an entry of `one_of` with `const` and
+        `title`.
+
         Raises:
             ValueError: If the parameter allows multiple options.
         """
@@ -192,10 +221,20 @@ class LayerSchemaStrategy[D: QgsProcessingParameterDefinition | QgsProcessingOut
 
     @abstractmethod
     def source_types(self, definition: D) -> list[int]:
+        """The `Qgis.ProcessingSourceType` values the definition accepts.
+
+        Args:
+            definition: The QGIS parameter or output definition.
+
+        Returns:
+            The source types as QGIS hands them out, as int.
+        """
         raise NotImplementedError
 
     def map_schema(self, definition: D) -> Schema:
-        """
+        """The schema of a layer value, a string marked with `QSL_LAYER_FORMAT` and the
+        kinds and geometry types of all servable source types in the marker.
+
         Raises:
             ValueError: If none of the source types can be served as layer.
         """
@@ -230,6 +269,8 @@ class LayerSchemaStrategy[D: QgsProcessingParameterDefinition | QgsProcessingOut
 class FeatureSourceSchemaStrategy(
     LayerSchemaStrategy[QgsProcessingParameterFeatureSource | QgsProcessingParameterVectorLayer]
 ):
+    """A vector layer, restricted to the geometry types the parameter accepts."""
+
     def source_types(
         self, definition: QgsProcessingParameterFeatureSource | QgsProcessingParameterVectorLayer
     ) -> list[int]:
@@ -239,12 +280,16 @@ class FeatureSourceSchemaStrategy(
 
 
 class MapLayerSchemaStrategy(LayerSchemaStrategy[QgsProcessingParameterMapLayer]):
+    """Any layer QSL can serve, a vector or a raster layer."""
+
     def source_types(self, definition: QgsProcessingParameterMapLayer) -> list[int]:
         # QGIS accepts any map layer when no source type is set
         return definition.dataTypes() or [Qgis.ProcessingSourceType.MapLayer]
 
 
 class RasterLayerSchemaStrategy(LayerSchemaStrategy[QgsProcessingParameterRasterLayer]):
+    """A raster layer."""
+
     def source_types(self, definition: QgsProcessingParameterRasterLayer) -> list[int]:
         return [Qgis.ProcessingSourceType.Raster]
 
@@ -258,6 +303,7 @@ class MultipleLayersSchemaStrategy(LayerSchemaStrategy[QgsProcessingParameterMul
     def occurs(
         self, definition: QgsProcessingParameterMultipleLayers, optional: bool
     ) -> tuple[int, int | str]:
+        # QGIS sets no upper limit, the lower one only counts for a required parameter
         if optional:
             return 0, "unbounded"
         return max(1, definition.minimumNumberInputs()), "unbounded"
@@ -330,7 +376,8 @@ class ProcessDescriptionMapper:
         )
 
     def input_description(self, param: QgsProcessingParameterDefinition) -> InputDescription:
-        """
+        """The description of a parameter as input, an optional one needs no value.
+
         Raises:
             ValueError: If the parameter type is not supported.
         """
@@ -349,7 +396,8 @@ class ProcessDescriptionMapper:
         )
 
     def output_description(self, output: QgsProcessingOutputDefinition) -> OutputDescription:
-        """
+        """The description of an output, a file output with the formats it is offered in.
+
         Raises:
             ValueError: If the output type is not supported.
         """

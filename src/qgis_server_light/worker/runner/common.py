@@ -38,7 +38,9 @@ from qgis_server_light.interface.job.common.input import (
 
 @dataclass
 class JobContext:
-    """
+    """What a runner needs to know about the worker it runs on. The engine hands each job
+    its own copy.
+
     Attributes:
         base_path: The absolute path to the data dir.
         process_allowlist: The ids of the QGIS algorithms the worker serves as processes.
@@ -59,6 +61,7 @@ class JobContext:
 
     @property
     def served_process_ids(self) -> list[str]:
+        """The ids of all algorithms the worker serves, published or internal."""
         return self.process_allowlist + self.process_internal_allowlist
 
 

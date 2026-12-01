@@ -15,6 +15,10 @@ class QslJobParameter(ABC):  # noqa: B024
 
 
 class ExecutionMode(Enum):
+    """If the dispatcher waits for the job (`SYNC`) or asks for its state later
+    (`ASYNC`). Only jobs which keep their state (`RedisStateProtocol`) use it.
+    """
+
     SYNC = "sync"
     ASYNC = "async"
 
@@ -32,6 +36,9 @@ class QslJobInfoParameter(ABC):  # noqa: B024
             determine its nature serialized state.
         job: The actual job parameters. This is a domain specific dataclass
             depending on the nature of the actual job.
+        execution_mode: With `ExecutionMode.SYNC` the worker notifies the waiting
+            dispatcher when the job is finished. Only used by jobs which keep their
+            state.
     """
 
     id: str = field(metadata={"type": "Element"})

@@ -18,6 +18,8 @@ QSL_LAYER_FORMAT = "qsl-layer"
 
 
 class QslLayerKind(Enum):
+    """The kinds of layer QSL can load as value of a process input."""
+
     VECTOR = "vector"
     RASTER = "raster"
 

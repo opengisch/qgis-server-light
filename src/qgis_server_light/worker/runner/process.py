@@ -104,6 +104,9 @@ class ProcessRunner(MapRunner):
             context: The context holding the allowlists, the descriptions of the internal
                 ones are marked `internal`.
 
+        Returns:
+            The descriptions of the processes the worker serves.
+
         Raises:
             LookupError: If an algorithm of the allowlist is not in the processing registry.
         """
@@ -213,7 +216,9 @@ class ProcessRunner(MapRunner):
         return parameters
 
     def _parameter_value(self, value: QslJobLayer | str | int | float | bool):
-        """
+        """The value as the algorithm takes it, a layer is loaded through the layer
+        cache, a literal is passed as it is.
+
         Raises:
             ValueError: If the value is of an unexpected type.
         """

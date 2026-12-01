@@ -57,7 +57,14 @@ class ExecuteOutput:
 
 @dataclass(kw_only=True)
 class QslJobParameterExecuteProcess(QslJobParameter):
-    """A runner to execute a process"""
+    """The execute request of a process.
+
+    Attributes:
+        process_id: The identifier of the process, the QGIS algorithm id.
+        inputs: The values of the inputs, an input which is left out takes its default.
+        outputs: The formats chosen for file outputs, an output which is left out is
+            written in the first format its description offers.
+    """
 
     process_id: str = field(metadata={"type": "Element"})
     inputs: list[ExecuteInput] = field(default_factory=list, metadata={"type": "Element"})
@@ -66,4 +73,6 @@ class QslJobParameterExecuteProcess(QslJobParameter):
 
 @dataclass
 class QslJobInfoExecuteProcess(QslJobInfoParameter):
+    """The job of a process execution, queued with `RedisStateQueue.submit`."""
+
     job: QslJobParameterExecuteProcess = field(metadata={"type": "Element", "required": True})

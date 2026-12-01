@@ -400,6 +400,15 @@ class RedisEngine(Engine):
                 continue
 
     def job_progress(self, client: Redis, job_id: str) -> Callable[[float], None] | None:
+        """What takes the progress the job reports while it runs.
+
+        Args:
+            client: The redis client.
+            job_id: The unique identifier of the job.
+
+        Returns:
+            The callable taking the progress in percent, `None` if nobody listens.
+        """
         # map related jobs are short and their result is waited for anyway,
         # nobody asks for their progress
         return None
