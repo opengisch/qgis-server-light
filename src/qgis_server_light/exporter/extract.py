@@ -10,7 +10,6 @@ from urllib.parse import unquote
 from PyQt5.QtCore import QMetaType
 from PyQt5.QtXml import QDomDocument
 from qgis.core import (
-    NULL,
     Qgis,
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
@@ -451,7 +450,6 @@ class Exporter:
                     for (key, value) in registry.decodeUri(
                         layer.providerType(), original_uri
                     ).items()
-                    if value is not None and value != NULL
                 },
             )
             logging.debug(

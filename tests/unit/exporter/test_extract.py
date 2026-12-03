@@ -221,6 +221,20 @@ class TestQgis4DatasourceDecoding:
         exporter.rewrite_datasource_with_qgis3_compatible_uri(layer)
         assert layer.source() == source_path
 
+    def test_qgis4_wms_empty_styles_parameter_is_preserved(self, qgis_app):
+        qgis4_encoded_url = "https%3A%2F%2Fwms.example.com%2Fwms%3Fmap%3Dbase"
+        layer_uri = (
+            "contextualWMSLegend=0&crs=EPSG%3A2056&format=image%2Fpng&layers=base%2525"
+            f"&styles&url={qgis4_encoded_url}"
+        )
+        layer = QgsRasterLayer(layer_uri, "my_background", "wms")
+        decoded = QgsProviderRegistry.instance().decodeUri("wms", layer.source())
+        assert decoded["styles"] == NULL
+        exporter = object.__new__(Exporter)
+        exporter.version = QgsProjectVersion(4, 0, 0)
+        exporter.rewrite_datasource_with_qgis3_compatible_uri(layer)
+        assert "&styles" in layer.source()
+
     def test_qgis3_project_preserves_percent_encoded_url_values(self, qgis3_config):
         source = qgis3_config.datasets.raster[0].source.wms
         assert source.url == "https://wms.example.com/wms?map=base"
