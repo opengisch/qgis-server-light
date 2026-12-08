@@ -894,6 +894,10 @@ class Relation(BaseInterface):
 class Exporter(BaseInterface):
     qgis_version: str = field(metadata={"type": "Element"})
 
+    @classmethod
+    def default(cls):
+        return cls(qgis_version="unknown")
+
 
 @dataclass(repr=False)
 class ExportMessage(BaseInterface):
@@ -926,7 +930,9 @@ class ExportMessage(BaseInterface):
 @dataclass(repr=False)
 class ResultWithMessages(BaseInterface):
     project: Project = field(metadata={"type": "Element"})
-    exporter: Exporter = field(metadata={"type": "Element"})
+    exporter: Exporter = field(
+        default_factory=Exporter.default, kw_only=True, metadata={"type": "Element"}
+    )
     messages: list[ExportMessage] = field(
         default_factory=list, kw_only=True, metadata={"type": "Element"}
     )
