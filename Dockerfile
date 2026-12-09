@@ -12,6 +12,10 @@ USER 0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# FITS is no geodata format we serve, without the driver GDAL never hands a
+# file to cfitsio (CVE-2026-115504, CVE-2026-111125 in the noble package)
+ENV GDAL_SKIP=FITS
+
 # qgis-slim builds a patch tag only once, every build of ours pulls in the
 # security fixes released since then
 RUN apt-get update \
