@@ -77,7 +77,7 @@ services:
     ports:
       - "127.0.0.1:5555:5000"
   redis:
-    image: redis:8.8.0
+    image: redis:8.12.2-alpine
     platform: "${PLATFORM:-linux/amd64}"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
