@@ -716,3 +716,20 @@ class TestLayerCrs:
         assert not layer.dataProvider().crs().isValid()
         layer.setCrs(QgsCoordinateReferenceSystem("EPSG:2056"))
         assert Exporter.create_qsl_crs_from_qgs_layer(layer).auth_id == "EPSG:2056"
+
+
+class TestLayerTree:
+    def test_collapsed_layer_is_exported_as_not_expanded(self, qgis_project, data_path, tmp_path):
+        layer = QgsVectorLayer(
+            f"{Path(data_path).resolve()}/data/placenames.gpkg|layername=placenames",
+            "places",
+            "ogr",
+        )
+        qgis_project.addMapLayer(layer)
+        qgis_project.layerTreeRoot().findLayer(layer.id()).setExpanded(False)
+        project_path = tmp_path / "project.qgs"
+        assert qgis_project.write(str(project_path))
+
+        config = Exporter(str(project_path)).run()
+
+        assert config.datasets.vector[0].is_expanded is False

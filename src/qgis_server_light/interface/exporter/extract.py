@@ -18,6 +18,7 @@ class LayerLike(BaseInterface):
     id: str = field(metadata={"type": "Element"})
     name: str = field(metadata={"type": "Element"})
     is_checked: bool = field(metadata={"type": "Element"})
+    is_expanded: bool = field(default=True, kw_only=True, metadata={"type": "Element"})
 
 
 @dataclass(repr=False)
@@ -28,7 +29,6 @@ class TreeLayer(LayerLike):
 @dataclass(repr=False)
 class TreeGroup(TreeLayer):
     children: list[str] = field(metadata={"type": "Element"})
-    is_expanded: bool = field(metadata={"type": "Element"})
 
 
 @dataclass(repr=False)
@@ -713,8 +713,6 @@ class Custom(DataSet):
 class Group(AbstractDataset):
     """Holds meta information of a group. It's position in the tree and its children can
     be derived by id matching."""
-
-    is_expanded: bool = field(metadata={"type": "Element"})
 
 
 @dataclass(repr=False)
