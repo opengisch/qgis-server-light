@@ -232,6 +232,7 @@ class Exporter:
         layer = child.layer()
         is_checked = child.itemVisibilityChecked()
         is_expanded = child.isExpanded()
+        is_identifiable = bool(layer.flags() & QgsMapLayer.LayerFlag.Identifiable)
         layer_type = self.get_layer_type(layer)
         if layer_type is None:
             self.qsl_config.warning(
@@ -322,6 +323,7 @@ class Exporter:
                     is_spatial=is_spatial,
                     is_checked=is_checked,
                     is_expanded=is_expanded,
+                    is_identifiable=is_identifiable,
                     # Qgis server property WMSBackgroundLayer can only be set for raster layers
                     is_background=False,
                 )
@@ -363,6 +365,7 @@ class Exporter:
                     is_spatial=is_spatial,
                     is_checked=is_checked,
                     is_expanded=is_expanded,
+                    is_identifiable=is_identifiable,
                     is_background=self.is_wms_background_layer(layer),
                 )
             )
@@ -395,6 +398,7 @@ class Exporter:
                     is_spatial=is_spatial,
                     is_checked=is_checked,
                     is_expanded=is_expanded,
+                    is_identifiable=is_identifiable,
                     # Qgis server property WMSBackgroundLayer can only be set for raster layers
                     is_background=False,
                 )
