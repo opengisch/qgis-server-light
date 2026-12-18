@@ -11,8 +11,10 @@ from uuid import uuid4
 
 from redis import asyncio as redis_aio
 from redis.asyncio.client import PubSub
+from redis.backoff import NoBackoff
 from redis.client import Pipeline
 from redis.exceptions import RedisError
+from redis.retry import Retry
 from xsdata.formats.dataclass.parsers import JsonParser
 from xsdata.formats.dataclass.serializers import JsonSerializer
 
@@ -90,7 +92,9 @@ class RedisDispatcher(RedisProtocol):
     @classmethod
     def create(cls, url: str):
         # Since redis-py 8 the pool holds at most 100 connections
-        redis_client = redis_aio.Redis.from_url(url, max_connections=2**31)
+        redis_client = redis_aio.Redis.from_url(
+            url, retry=Retry(NoBackoff(), 0), max_connections=2**31
+        )
         return cls(redis_client)
 
     async def is_reachable(self) -> bool:
