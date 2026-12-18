@@ -865,13 +865,14 @@ class Exporter:
                 or field_format == QgsDateTimeFieldFormatter.QT_ISO_FORMAT
             ):
                 return editor_widget_type, "dateTime", "string", "date-time"
-        elif editor_widget_type == "Range" and config.get("Precision"):
-            config_precision = int(config["Precision"])
-            if config_precision != field.precision():
-                if config_precision == 0:
-                    return editor_widget_type, "integer", "integer", "int64"
-                else:
-                    return editor_widget_type, "decimal", "number", "double"
+        elif editor_widget_type == "Range":
+            if config.get("Precision"):
+                config_precision = int(config["Precision"])
+                if config_precision != field.precision():
+                    if config_precision == 0:
+                        return editor_widget_type, "integer", "integer", "int64"
+                    else:
+                        return editor_widget_type, "decimal", "number", "double"
 
         return editor_widget_type, None, None, None
 
