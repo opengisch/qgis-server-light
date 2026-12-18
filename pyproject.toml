@@ -117,7 +117,9 @@ target-version = "py312"
 line-length = 100
 extend-exclude = []
 [tool.ruff.lint]
-extend-select = [
+# `select` and not `extend-select`: since ruff 0.16 the default rule set is much larger
+# (413 rules) and `extend-select` would add these on top of it
+select = [
     "E", # pycodestyle errors
     "W", # pycodestyle warnings
     "F", # pyflakes
