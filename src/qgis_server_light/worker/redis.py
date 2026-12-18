@@ -275,7 +275,10 @@ class RedisEngine(Engine):
             redis_url,
             decode_responses=True,
             retry=Retry(ExponentialBackoff(), 0),
-            socket_timeout=None, #without this, would cut after 5seconds since Redis 8
+            # without this, would cut after 5seconds since Redis 8 bases on the
+            # native socket module:
+            # https://docs.python.org/3/library/socket.html#socket.socket.settimeout
+            socket_timeout=None,
         )
         self.wait_for_connection(r, redis_url)
         return r
