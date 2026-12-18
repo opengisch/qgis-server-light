@@ -33,6 +33,10 @@ from qgis_server_light.worker.runner.feature import GetFeatureRunner, filter_rec
 SWITZERLAND = ("5 45", "11 48")
 WEST = ("5 45", "7.5 48")
 EAST = ("8.5 45", "11 48")
+NAMED_BERN = (
+    "<PropertyIsEqualTo><ValueReference>name</ValueReference>"
+    "<Literal>Bern</Literal></PropertyIsEqualTo>"
+)
 
 
 def _bbox(corners: tuple[str, str], srs_name: str = "EPSG:4326") -> str:
@@ -258,6 +262,18 @@ class TestFeatureRunnerIntegration:
         assert east > 0
         assert either == west + east
 
+    def test_bbox_and_not_bbox_matches_the_difference(self, qgis_app, data_path):
+        # the filter rect is taken from the plain BBOX of the And, never from the negated one
+        west = _matched(qgis_app, data_path, _filter(_bbox(WEST)))
+        rest = _matched(
+            qgis_app,
+            data_path,
+            _filter(f"<And><Not>{_bbox(WEST)}</Not>{_bbox(SWITZERLAND)}</And>"),
+        )
+
+        assert 0 < west < 93
+        assert rest == 93 - west
+
 
 class TestFilterRect:
     @pytest.fixture
@@ -298,24 +314,30 @@ class TestFilterRect:
         assert rect.toString(0) == expected.toString(0)
 
     def test_bbox_in_a_top_level_and(self, layer):
-        rect = self._rect(
-            _filter(
-                "<And><PropertyIsEqualTo><ValueReference>name</ValueReference>"
-                f"<Literal>Bern</Literal></PropertyIsEqualTo>{_bbox(SWITZERLAND)}</And>"
-            ),
-            layer,
-        )
+        rect = self._rect(_filter(f"<And>{NAMED_BERN}{_bbox(SWITZERLAND)}</And>"), layer)
 
         assert rect is not None
+
+    def test_bbox_beside_a_negated_one(self, layer):
+        rect = self._rect(
+            _filter(f"<And><Not>{_bbox(WEST)}</Not>{_bbox(SWITZERLAND)}</And>"), layer
+        )
+
+        assert rect == self._rect(_filter(_bbox(SWITZERLAND)), layer)
 
     @pytest.mark.parametrize(
         "content",
         [
             f"<Or>{_bbox(WEST)}{_bbox(EAST)}</Or>",
             f"<Not>{_bbox(WEST)}</Not>",
-            "<PropertyIsEqualTo><ValueReference>name</ValueReference>"
-            "<Literal>Bern</Literal></PropertyIsEqualTo>",
+            NAMED_BERN,
+            # a BBOX nested under Or or Not, at any depth
+            f"<And><Not>{_bbox(WEST)}</Not>{NAMED_BERN}</And>",
+            f"<And><Or>{_bbox(WEST)}{NAMED_BERN}</Or>{NAMED_BERN}</And>",
+            f"<Not><And>{_bbox(WEST)}{NAMED_BERN}</And></Not>",
+            f"<Or><And>{_bbox(WEST)}{NAMED_BERN}</And>{NAMED_BERN}</Or>",
         ],
+        ids=["or", "not", "no-bbox", "and-not", "and-or", "not-and", "or-and"],
     )
     def test_no_rect_unless_every_feature_matches_the_bbox(self, layer, content):
         assert self._rect(_filter(content), layer) is None
