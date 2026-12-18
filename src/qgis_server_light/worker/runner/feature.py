@@ -2,15 +2,17 @@ import logging
 from collections.abc import MutableMapping
 from typing import Any
 
-from PyQt5.QtXml import QDomDocument
+from PyQt5.QtXml import QDomDocument, QDomElement
 from qgis.core import (
     QgsApplication,
     QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
     QgsExpressionContext,
     QgsExpressionContextUtils,
     QgsFeatureRequest,
     QgsMapLayer,
     QgsOgcUtils,
+    QgsRectangle,
     QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import NULL
@@ -29,6 +31,78 @@ from qgis_server_light.interface.job.feature.output import (
 )
 from qgis_server_light.worker.qgis_type_serializer import register_converters_at_runtime
 from qgis_server_light.worker.runner.common import JobContext, MapRunner
+
+# srsName prefixes whose axes are in the order of the crs definition (latitude first in EPSG:4326),
+# as opposed to the EPSG:XXXX form which is always easting/northing
+AXIS_ORDER_PREFIXES = (
+    "urn:",
+    "http://www.opengis.net/def/crs/",
+    "https://www.opengis.net/def/crs/",
+)
+
+
+def _child_elements(element: QDomElement) -> list[QDomElement]:
+    children = []
+    node = element.firstChild()
+    while not node.isNull():
+        if node.isElement():
+            children.append(node.toElement())
+        node = node.nextSibling()
+    return children
+
+
+def _local_name(element: QDomElement) -> str:
+    # the filter document is parsed without namespace processing, the prefix stays in the tag name
+    return element.tagName().rpartition(":")[2]
+
+
+def filter_rect(filter_element: QDomElement, layer: QgsVectorLayer) -> QgsRectangle | None:
+    """The rectangle of a BBOX every feature of the filter has to match, in the crs of the layer.
+
+    A BBOX qualifies when it is the filter itself or a direct operand of its top level And. A BBOX
+    under Or or Not does not, nor does a filter without BBOX: None is returned for them.
+
+    Set as the filter rect of the feature request, it lets providers narrow the request on their
+    spatial index (`&&` in PostGIS), which they cannot do from the `intersects_bbox` expression the
+    filter is transformed to. The expression stays the authoritative check.
+
+    Args:
+        filter_element: The root element of the FES 2.0 filter.
+        layer: The layer the filter is applied to.
+
+    Returns:
+        The rectangle or None.
+    """
+    operands = _child_elements(filter_element)
+    if len(operands) == 1 and _local_name(operands[0]) == "And":
+        operands = _child_elements(operands[0])
+    elif len(operands) != 1:
+        return None
+    bbox = next((operand for operand in operands if _local_name(operand) == "BBOX"), None)
+    if bbox is None:
+        return None
+    envelope = next(
+        (child for child in _child_elements(bbox) if _local_name(child) == "Envelope"), None
+    )
+    if envelope is None:
+        return None
+    corners = {_local_name(child): child.text().split() for child in _child_elements(envelope)}
+    try:
+        x_min, y_min = (float(value) for value in corners["lowerCorner"])
+        x_max, y_max = (float(value) for value in corners["upperCorner"])
+    except (KeyError, ValueError):
+        return None
+    srs_name = envelope.attribute("srsName")
+    crs = QgsCoordinateReferenceSystem.fromOgcWmsCrs(srs_name) if srs_name else layer.crs()
+    if not crs.isValid():
+        return None
+    if srs_name.startswith(AXIS_ORDER_PREFIXES) and crs.hasAxisInverted():
+        x_min, y_min, x_max, y_max = y_min, x_min, y_max, x_max
+    rect = QgsRectangle(x_min, y_min, x_max, y_max)
+    if crs != layer.crs():
+        transform = QgsCoordinateTransform(crs, layer.crs(), layer.transformContext())
+        rect = transform.transformBoundingBox(rect)
+    return rect
 
 
 class GetFeatureRunner(MapRunner):
@@ -83,9 +157,6 @@ class GetFeatureRunner(MapRunner):
                 query_collection.feature_collections.append(feature_collection)
                 if isinstance(layer, QgsVectorLayer):
                     if wfs_filter is not None and wfs_filter.definition is not None:
-                        # TODO: This is potentially bad: We always get all features from
-                        #  datasource. However, QGIS
-                        #   does not seem to support sliding window feature filter out of the box...
                         logging.info(" QslJobLayer is filtered by:")
                         logging.info(f" {wfs_filter.definition}")
                         filter_doc = QDomDocument()
@@ -112,6 +183,12 @@ class GetFeatureRunner(MapRunner):
                                 QgsExpressionContextUtils.globalProjectLayerScopes(layer)
                             )
                         )
+                        # the provider narrows the request on its spatial index by the BBOX,
+                        # instead of reading every feature to evaluate the expression on
+                        rect = filter_rect(filter_doc.documentElement(), layer)
+                        if rect is not None:
+                            logging.info(f" Narrowed to the rectangle {rect.toString()}")
+                            feature_request.setFilterRect(rect)
                     else:
                         feature_request = QgsFeatureRequest()
                     if destination_crs is not None:
