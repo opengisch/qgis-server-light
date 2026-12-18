@@ -10,6 +10,7 @@ from qgis.core import (
     QgsEditorWidgetSetup,
     QgsField,
     QgsFieldConstraints,
+    QgsMapLayer,
     QgsProject,
     QgsProjectVersion,
     QgsProviderRegistry,
@@ -733,3 +734,22 @@ class TestLayerTree:
         config = Exporter(str(project_path)).run()
 
         assert config.datasets.vector[0].is_expanded is False
+
+    @pytest.mark.parametrize("is_identifiable", [True, False])
+    def test_layer_identifiability_is_exported(
+        self, qgis_project, data_path, tmp_path, is_identifiable
+    ):
+        layer = QgsVectorLayer(
+            f"{Path(data_path).resolve()}/data/placenames.gpkg|layername=placenames",
+            "places",
+            "ogr",
+        )
+        flag = QgsMapLayer.LayerFlag.Identifiable
+        layer.setFlags(layer.flags() | flag if is_identifiable else layer.flags() & ~flag)
+        qgis_project.addMapLayer(layer)
+        project_path = tmp_path / "project.qgs"
+        assert qgis_project.write(str(project_path))
+
+        config = Exporter(str(project_path)).run()
+
+        assert config.datasets.vector[0].is_identifiable is is_identifiable
