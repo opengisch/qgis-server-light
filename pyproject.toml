@@ -42,8 +42,8 @@ dependencies = []
 interface = []
 dispatcher = [
     "qgis-server-light[interface]",
-    "redis==5.0.8",
-    "xsdata>=26.2",
+    "redis==8.1.0",
+    "xsdata>=26.11.1",
 ]
 
 [project.urls]
@@ -59,7 +59,7 @@ exporter = "qgis_server_light.exporter.cli:main"
 exporter-api = "qgis_server_light.exporter.api:main"
 
 [build-system]
-requires = ["uv_build>=0.11.25,<0.12.0"]
+requires = ["uv_build>=0.13.15,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
@@ -72,7 +72,7 @@ dev = [
     { include-group = "docs" },
     "debugpy>=1.8.22",
     "pyprof2calltree>=1.4.5",
-    "ty>=0.0.56",
+    "ty>=0.0.112",
 ]
 lint-format = [
     "ruff>=0.15.20",
@@ -80,7 +80,7 @@ lint-format = [
 test = [
     "pillow>=13.0.0",
     "pixelmatch>=0.4.0",
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
 ]
 
 # interface has no deps itself so far
@@ -88,28 +88,28 @@ interface = []
 
 worker = [
     { include-group = "interface" },
-    "redis==5.0.8",
+    "redis==8.1.0",
     "fpng-py>=0.0.3",
-    "xsdata>=26.2",
+    "xsdata>=26.11.1",
     "hupper>=1.12.1",
 ]
 
 exporter = [
     { include-group = "interface" },
-    "click>=8.4.2",
+    "click>=8.5.1",
     "flask>=3.1.3",
     "gunicorn==26.2.0",
-    "xsdata>=26.2",
+    "xsdata>=26.11.1",
 ]
 docs = [
     "mkdocs>=1.6,<2.0",
-    "mkdocs-autorefs>=1.4.4",
+    "mkdocs-autorefs>=1.4.5",
     "mkdocs-gen-files>=0.6.1",
     "mkdocs-literate-nav>=0.6.3",
-    "mkdocs-material>=9,<10",
+    "mkdocs-material>=9.8.2,<10",
     "mkdocs-section-index>=0.3.12",
-    "mkdocstrings>=1.0.4",
-    "mkdocstrings-python>=2.0.5",
+    "mkdocstrings>=1.0.8",
+    "mkdocstrings-python>=2.0.11",
 ]
 
 [tool.ruff]
