@@ -271,7 +271,12 @@ class RedisEngine(Engine):
     def start(self, redis_url) -> Redis:
         signal.signal(signal.SIGINT, self.exit_gracefully)
         signal.signal(signal.SIGTERM, self.exit_gracefully)
-        r = Redis.from_url(redis_url, decode_responses=True, retry=Retry(ExponentialBackoff(), 0))
+        r = Redis.from_url(
+            redis_url,
+            decode_responses=True,
+            retry=Retry(ExponentialBackoff(), 0),
+            socket_timeout=None, #without this, would cut after 5seconds since Redis 8
+        )
         self.wait_for_connection(r, redis_url)
         return r
 
