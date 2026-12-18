@@ -231,6 +231,7 @@ class Exporter:
         """Save the given job_layer_definition to the output path."""
         layer = child.layer()
         is_checked = child.itemVisibilityChecked()
+        is_expanded = child.isExpanded()
         layer_type = self.get_layer_type(layer)
         if layer_type is None:
             self.qsl_config.warning(
@@ -320,6 +321,7 @@ class Exporter:
                     geometry_type_wkb=layer.wkbType().name,
                     is_spatial=is_spatial,
                     is_checked=is_checked,
+                    is_expanded=is_expanded,
                     # Qgis server property WMSBackgroundLayer can only be set for raster layers
                     is_background=False,
                 )
@@ -360,6 +362,7 @@ class Exporter:
                     maximum_scale=layer.maximumScale(),
                     is_spatial=is_spatial,
                     is_checked=is_checked,
+                    is_expanded=is_expanded,
                     is_background=self.is_wms_background_layer(layer),
                 )
             )
@@ -391,6 +394,7 @@ class Exporter:
                     maximum_scale=layer.maximumScale(),
                     is_spatial=is_spatial,
                     is_checked=is_checked,
+                    is_expanded=is_expanded,
                     # Qgis server property WMSBackgroundLayer can only be set for raster layers
                     is_background=False,
                 )
