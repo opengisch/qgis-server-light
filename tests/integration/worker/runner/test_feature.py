@@ -176,3 +176,120 @@ class TestFeatureRunnerIntegration:
 
         data = JsonParser().from_bytes(result.data)
         assert data.numbers_matched == 93
+
+
+class TestFeatureRunnerPaging:
+    """The placenames layer has 93 features."""
+
+    bbox_filter = (
+        '<Filter xmlns="http://www.opengis.net/fes/2.0" '
+        'xmlns:gml="http://www.opengis.net/gml/3.2">'
+        "<BBOX><ValueReference>geom</ValueReference>"
+        '<gml:Envelope srsName="EPSG:4326">'
+        "<gml:lowerCorner>5 45</gml:lowerCorner>"
+        "<gml:upperCorner>{east} 48</gml:upperCorner>"
+        "</gml:Envelope></BBOX></Filter>"
+    )
+    attribute_filter = (
+        '<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsGreaterThan>'
+        "<ValueReference>fid</ValueReference><Literal>{fid}</Literal>"
+        "</PropertyIsGreaterThan></Filter>"
+    )
+
+    @staticmethod
+    def get_features(
+        qgis_app, data_path, layers, definition=None, crs=None, **paging
+    ) -> QueryCollection:
+        query_filter = OgcFilterFES20(definition=definition) if definition else None
+        job_info = QslJobInfoFeature(
+            id=str(uuid.uuid4()),
+            type=QslJobInfoFeature.__name__,
+            job=QslJobParameterFeature(
+                queries=[FeatureQuery(layers=layers, filter=query_filter, crs=crs)], **paging
+            ),
+        )
+        result = GetFeatureRunner(qgis_app, JobContext(base_path=data_path), job_info, {}).run()
+        return JsonParser().from_bytes(result.data, QueryCollection)
+
+    @pytest.mark.parametrize(
+        "paging, expected",
+        [
+            ({"count": 10}, slice(0, 10)),
+            ({"start_index": 40, "count": 10}, slice(40, 50)),
+            ({"start_index": 90, "count": 10}, slice(90, 93)),
+            ({"start_index": 83, "count": 10}, slice(83, 93)),
+            ({"count": 93}, slice(0, 93)),
+            ({"start_index": 93, "count": 10}, slice(0, 0)),
+            ({"start_index": 500, "count": 10}, slice(0, 0)),
+            ({"start_index": 40}, slice(40, 93)),
+            ({"start_index": 500}, slice(0, 0)),
+            ({"count": 0}, slice(0, 93)),
+        ],
+        ids=[
+            "first",
+            "middle",
+            "last_partial",
+            "last_full",
+            "all_full",
+            "at_end",
+            "behind_end",
+            "start_without_count",
+            "behind_end_without_count",
+            "count_zero_is_no_limit",
+        ],
+    )
+    def test_page(self, qgis_app, data_path, placenames_layer, paging, expected):
+        everything = self.get_features(qgis_app, data_path, [placenames_layer])
+        page = self.get_features(qgis_app, data_path, [placenames_layer], **paging)
+
+        assert page.numbers_matched == 93
+        assert (
+            page.feature_collections[0].features
+            == everything.feature_collections[0].features[expected]
+        )
+
+    @pytest.mark.parametrize(
+        "query",
+        [
+            {},
+            {"definition": attribute_filter.format(fid=20)},
+            {"definition": bbox_filter.format(east="8")},
+            {"crs": Crs(auth_id="EPSG:4326")},
+            {"definition": bbox_filter.format(east="8"), "crs": Crs(auth_id="EPSG:4326")},
+        ],
+        ids=["plain", "attribute_filter", "bbox_filter", "crs", "bbox_filter_and_crs"],
+    )
+    def test_pages_add_up(self, qgis_app, data_path, placenames_layer, query):
+        everything = self.get_features(qgis_app, data_path, [placenames_layer], **query)
+        expected = everything.feature_collections[0].features
+        assert everything.numbers_matched == len(expected)
+        # a filter has to select a real subset, otherwise it proves nothing
+        assert 7 < len(expected) <= 93
+        assert (len(expected) < 93) == ("definition" in query)
+
+        features = []
+        for start_index in range(0, len(expected), 7):
+            page = self.get_features(
+                qgis_app, data_path, [placenames_layer], start_index=start_index, count=7, **query
+            )
+            assert page.numbers_matched == len(expected)
+            features.extend(page.feature_collections[0].features)
+        assert features == expected
+
+    def test_no_match(self, qgis_app, data_path, placenames_layer):
+        data = self.get_features(
+            qgis_app,
+            data_path,
+            [placenames_layer],
+            definition=self.attribute_filter.format(fid=100000),
+            count=10,
+        )
+        assert data.numbers_matched == "unknown"
+        assert data.feature_collections[0].features == []
+
+    def test_matches_of_layers_are_summed_up(self, qgis_app, data_path, placenames_layer):
+        data = self.get_features(
+            qgis_app, data_path, [placenames_layer, placenames_layer], start_index=90, count=10
+        )
+        assert data.numbers_matched == 186
+        assert [len(collection.features) for collection in data.feature_collections] == [3, 3]

@@ -8,6 +8,7 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsExpressionContext,
     QgsExpressionContextUtils,
+    QgsFeatureIterator,
     QgsFeatureRequest,
     QgsMapLayer,
     QgsOgcUtils,
@@ -66,6 +67,27 @@ class GetFeatureRunner(MapRunner):
             raise RuntimeError(f"Crs `{crs}` of the query is not valid")
         return destination_crs
 
+    def _get_features(
+        self, layer: QgsVectorLayer, feature_request: QgsFeatureRequest
+    ) -> QgsFeatureIterator:
+        feature_iterator = layer.getFeatures(feature_request)
+        if not feature_iterator.isValid():
+            self._raise_on_layer_errors({layer.id(): "Data source invalid"})
+        return feature_iterator
+
+    def _count_features(self, layer: QgsVectorLayer, feature_request: QgsFeatureRequest) -> int:
+        """Counts all features matching the request without holding them in memory.
+
+        `layer.featureCount()` is no option, the providers cache it so it misses changes of the
+        data source. And it ignores the filter of the request.
+        """
+        count_request = QgsFeatureRequest(feature_request)
+        # what the filter expression needs is still fetched by QGIS
+        count_request.setFlags(QgsFeatureRequest.NoGeometry)
+        count_request.setSubsetOfAttributes([])
+        count_request.setDestinationCrs(QgsCoordinateReferenceSystem(), layer.transformContext())
+        return sum(1 for _ in self._get_features(layer, count_request))
+
     def run(self):
         query_collection = QueryCollection()
         numbers_matched = 0
@@ -118,18 +140,20 @@ class GetFeatureRunner(MapRunner):
                         # filter expressions are still evaluated in the layer crs, only
                         # the returned geometries are transformed
                         feature_request.setDestinationCrs(destination_crs, layer.transformContext())
-                    feature_iterator = layer.getFeatures(feature_request)
-                    if not feature_iterator.isValid():
-                        self._raise_on_layer_errors({layer.id(): "Data source invalid"})
-                    layer_features = list(feature_iterator)
-                    numbers_matched += len(layer_features)
-                    logging.info(f" Found {len(layer_features)} features")
-                    if self.job_info.job.count:
-                        layer_features = layer_features[
-                            self.job_info.job.start_index : self.job_info.job.start_index
-                            + self.job_info.job.count
-                        ]
-                    for layer_feature in layer_features:
+                    feature_iterator = self._get_features(layer, feature_request)
+                    start_index = self.job_info.job.start_index
+                    count = self.job_info.job.count
+                    page_end = start_index + count if count else None
+                    number_matched = 0
+                    # No `QgsFeatureRequest.setLimit` here: without an ORDER BY, the database
+                    # may return the rows in a different order depending on the limit. Pages
+                    # could then overlap or miss features.
+                    for layer_feature in feature_iterator:
+                        number_matched += 1
+                        # before the page: count the feature, but do not keep it
+                        if number_matched <= start_index:
+                            continue
+                        # in the page: convert the feature and add it to the result
                         property_list = zip(
                             layer_feature.fields().names(),
                             self._clean_attributes(layer_feature.attributes(), layer),
@@ -143,6 +167,14 @@ class GetFeatureRunner(MapRunner):
                         feature_collection.features.append(feature)
                         for name, value in property_list:
                             feature.attributes.append(Attribute(name=name, value=value))
+                        if number_matched == page_end:
+                            # end of the page: stop reading, the features behind it only
+                            # matter for the total, so count them without keeping them
+                            feature_iterator.close()
+                            number_matched = self._count_features(layer, feature_request)
+                            break
+                    logging.info(f" Found {number_matched} features")
+                    numbers_matched += number_matched
                 else:
                     raise RuntimeError(
                         f"QslJobLayer type `{layer.type().name}` of layer "
