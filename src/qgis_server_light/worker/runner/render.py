@@ -48,7 +48,7 @@ class RenderRunner(ImageRunner):
         filter_providers.addProvider(feature_filter)
         renderer = QgsMapRendererParallelJob(map_settings)
         renderer.setFeatureFilterProvider(filter_providers)
-        event_loop = QEventLoop(self.qgis)
+        event_loop = QEventLoop()
         renderer.finished.connect(event_loop.quit)
         renderer.start()
         event_loop.exec_()
