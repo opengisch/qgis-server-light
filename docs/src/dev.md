@@ -96,23 +96,24 @@ flytower[dispatcher] @ git+ssh://git@github.com/opengisch/flytower.git@master
 Releases are cut from `master` only and go forward only, there are no maintenance branches.
 A fix, also a security fix, is a regular PR and goes out with the next release.
 
-Versions are calendar style `vYY.N`, `N` counting up within the year from `0` (`v26.1`, `v26.2`, …,
-`v27.0`). The number carries no compatibility promise.
+Versions are a plain release counter `vN`, counting up from `v1` (`v1`, `v2`, `v3`, …). The number
+only tells which release is newer, it carries no compatibility promise. Pre-releases are tagged
+`vN-beta.M` (`v2-beta.1`), they don't move `latest-worker` / `latest-exporter`.
 
 To release, tag the `master` commit and push the tag:
 
 ```shell
 git switch master
 git pull
-git tag v26.1
-git push origin v26.1
+git tag v1
+git push origin v1
 ```
 
 The tag triggers the workflow [release.yml](https://github.com/opengisch/flytower/blob/master/.github/workflows/release.yml):
 
 - fails if the tagged commit is not reachable from `master`
-- sets the package version from the tag (`26.1`), not committed
-- builds and pushes `opengisch/flytower:26.1-worker` / `26.1-exporter` and moves
+- sets the package version from the tag (`1`), not committed
+- builds and pushes `opengisch/flytower:1-worker` / `1-exporter` and moves
   `latest-worker` / `latest-exporter`
 - creates the GitHub release, the notes list the PRs merged since the previous tag, grouped by label
   (see [release.yml](https://github.com/opengisch/flytower/blob/master/.github/release.yml))

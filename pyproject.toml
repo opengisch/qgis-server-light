@@ -1,6 +1,6 @@
 [project]
 name = "flytower"
-# placeholder, the release workflow sets the version from the tag (vYY.N)
+# placeholder, the release workflow sets the version from the tag (vN)
 version = "0.0.0"
 description = "QGIS workers in pure python"
 readme = { file = "README.md", content-type = "text/markdown" }
