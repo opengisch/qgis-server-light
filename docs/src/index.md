@@ -1,4 +1,4 @@
-## What Problems does QGIS-Server-Light solve
+## What Problems does Flytower solve
 
 Dealing with QGIS based service publishing always is put around the QGIS Project.
 
@@ -10,7 +10,7 @@ tedious in the bigger/enterprise context.
 3. Federated role based Project handling (Styling,Integrating,Publishing) has no place.
 4. For rendering one layer as WMS the whole project has to be known.
 
-QGIS-Server-Light separates the QGIS project structure from its content. It is
+Flytower separates the QGIS project structure from its content. It is
 not a service itself. It is a stateless worker which gets parameters as inputs.
 Depending on the parameters it can process different types jobs:
 

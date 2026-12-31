@@ -1,3 +1,3 @@
-::: qgis_server_light.worker
+::: flytower.worker
     options:
       show_submodules: true

@@ -1,6 +1,6 @@
 ## Structure
 
-The [QGIS-Server-Light project](https://github.com/opengisch/qgis-server-light) is made of three subparts.
+The [Flytower project](https://github.com/opengisch/flytower) is made of three subparts.
 
 | name          | description                                                               | independent from pyqgis |
 |---------------|---------------------------------------------------------------------------|-------------------------|
@@ -9,31 +9,31 @@ The [QGIS-Server-Light project](https://github.com/opengisch/qgis-server-light) 
 | **worker**    | the actual rendering system which you can spawn                           | ❌                       |
 
 !!! important
-QGIS-Server-Ligth is also a [pypi package](https://pypi.org/project/qgis-server-light/).
+Flytower is also a [pypi package](https://pypi.org/project/flytower/).
 This package contains only the **interface**! This way, we ensure the isolation/separation of
 the dependency to QGIS (pyqgis).
 
 ### Interface
 
 The interface is a pure python library which is only used to define the entities which are shared between
-QGIS-Server-Light and the 3rd party application through the redis queue. If you want to use QGIS-Server-Light
-with your python application you can install it with `pip install qgis-server-light` and have than all items
-available to talk to a QGIS-Server-Light Worker.
+Flytower and the 3rd party application through the redis queue. If you want to use Flytower
+with your python application you can install it with `pip install flytower` and have than all items
+available to talk to a Flytower Worker.
 
 Consult [Usage of Interface](usage.interface.md) for details.
 
 ### Worker
 
-The QGIS-Server-Light Worker is nothing but a renderer. It does not know what a WMS request is nor
+The Flytower Worker is nothing but a renderer. It does not know what a WMS request is nor
 does it know which layer it can render. All information is delivered at runtime by a
 3rd party application which is not part of this stack. The current implementation chose
 Redis as an intermediate broker/store where the 3rd party application can push its
-requests, and they will be picked and processed by QGIS-Server-Light.
+requests, and they will be picked and processed by Flytower.
 
 !!! important
 So to further proceed you need:
 
-    - docker to run the QGIS-Server-Light Worker (see [why docker only](usage.worker.docker.md#why-docker-only))
+    - docker to run the Flytower Worker (see [why docker only](usage.worker.docker.md#why-docker-only))
     - a running instance of Redis
     - 3rd party application which feeds the queue (we recommend [Georama](https://docs.georama.io))
 

@@ -1,4 +1,4 @@
-The following sections explain how to use QGIS-Server-Light within a docker container for development purpose.
+The following sections explain how to use Flytower within a docker container for development purpose.
 It assumes, you are in the root of the project directory when calling the `docker` command.
 
 ### Why docker only
@@ -27,20 +27,20 @@ Create an `.env` file from the provided example. Adapt as needed.
 cp .env.dev.example .env
 ```
 
-This tells compose to use [compose.yml](https://github.com/opengisch/qgis-server-light/blob/master/compose.yml)
-extended by [compose.dev.yml](https://github.com/opengisch/qgis-server-light/blob/master/compose.dev.yml). The
+This tells compose to use [compose.yml](https://github.com/opengisch/flytower/blob/master/compose.yml)
+extended by [compose.dev.yml](https://github.com/opengisch/flytower/blob/master/compose.dev.yml). The
 composition contains the services `worker`, `process-worker`, `exporter` and `redis`. `worker` and `process-worker`
-run the same image, the `process-worker` is booted with the state engine (`QSL_ENGINE`) and the process runner only
-(`QSL_RUNNER_PLUGINS`) and therefore serves the process jobs (see [CLI](usage.worker.cli.md)). It writes the
+run the same image, the `process-worker` is booted with the state engine (`FLYTOWER_ENGINE`) and the process runner only
+(`FLYTOWER_RUNNER_PLUGINS`) and therefore serves the process jobs (see [CLI](usage.worker.cli.md)). It writes the
 file outputs of the processes into the named volume `process-output`, mounted at `/io/process_output`. An
 application which serves these files has to mount the same volume.
 
 !!! info
     The `dev` stage is not published, it is always built locally. Published on Docker Hub
-    (`opengisch/qgis-server-light`) are the worker and the exporter only: `pr-<n>` / `pr-<n>-exporter`
+    (`opengisch/flytower`) are the worker and the exporter only: `pr-<n>` / `pr-<n>-exporter`
     follow the head of pull request `n` and are deleted when it is closed.
 
-### Spin up QGIS-Server-Light worker
+### Spin up Flytower worker
 
 !!! info
     Either one of the following sections are meant to be executed.
@@ -67,7 +67,7 @@ The geodata used in your QGIS projects is mounted into the container from the pa
 
 #### Run the worker in the devcontainer
 
-The project provides a [devcontainer](https://github.com/opengisch/qgis-server-light/blob/master/.devcontainer/devcontainer.json)
+The project provides a [devcontainer](https://github.com/opengisch/flytower/blob/master/.devcontainer/devcontainer.json)
 which attaches your IDE to the `worker` service. Inside the devcontainer the worker is not started automatically
 (`DEV_AUTOSTART=0`), so you can start it yourself, e.g. with the debugger of your IDE or with:
 
@@ -85,6 +85,6 @@ docker compose run --rm --entrypoint bash worker -c "uv run pytest"
 ```
 
 !!! note
-    You can configure QGIS-Server-Light differently inside you container by setting environment variables
+    You can configure Flytower differently inside you container by setting environment variables
     in your `.env` or with `-e <ENV_VAR>=<ENV_VALUE>` in the docker command. See
-    [.env.dev.example](https://github.com/opengisch/qgis-server-light/blob/master/.env.dev.example) for details.
+    [.env.dev.example](https://github.com/opengisch/flytower/blob/master/.env.dev.example) for details.

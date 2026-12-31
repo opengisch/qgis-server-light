@@ -1,4 +1,4 @@
-site_name: QGIS-Server-Light
+site_name: Flytower
 docs_dir: src
 nav:
   - Overview: index.md
