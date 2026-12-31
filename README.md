@@ -1,19 +1,27 @@
-[![TestSuite](https://github.com/opengisch/qgis-server-light/actions/workflows/test.yaml/badge.svg)](https://github.com/opengisch/qgis-server-light/actions/workflows/test.yaml)
-[![Docs](https://github.com/opengisch/qgis-server-light/actions/workflows/docs.yml/badge.svg)](https://opengisch.github.io/qgis-server-light/)
+[![TestSuite](https://github.com/opengisch/flytower/actions/workflows/test.yaml/badge.svg)](https://github.com/opengisch/flytower/actions/workflows/test.yaml)
+[![Docs](https://github.com/opengisch/flytower/actions/workflows/docs.yml/badge.svg)](https://opengisch.github.io/flytower/)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.12-blue)
-[![Release](https://img.shields.io/github/v/release/opengisch/qgis-server-light)](https://github.com/opengisch/qgis-server-light/releases)
-[![Docker Pulls](https://img.shields.io/docker/pulls/opengisch/qgis-server-light)](https://hub.docker.com/r/opengisch/qgis-server-light)
+[![Release](https://img.shields.io/github/v/release/opengisch/flytower)](https://github.com/opengisch/flytower/releases)
+[![Docker Pulls](https://img.shields.io/docker/pulls/opengisch/flytower)](https://hub.docker.com/r/opengisch/flytower)
 
-[![License](https://img.shields.io/github/license/opengisch/qgis-server-light)](LICENSE)
-![GitHub Contributors](https://img.shields.io/github/contributors/opengisch/qgis-server-light)
-![GitHub Issues](https://img.shields.io/github/issues/opengisch/qgis-server-light)
-![GitHub Pull Requests](https://img.shields.io/github/issues-pr/opengisch/qgis-server-light)
-![GitHub last commit](https://img.shields.io/github/last-commit/opengisch/qgis-server-light)
+[![License](https://img.shields.io/github/license/opengisch/flytower)](LICENSE)
+![GitHub Contributors](https://img.shields.io/github/contributors/opengisch/flytower)
+![GitHub Issues](https://img.shields.io/github/issues/opengisch/flytower)
+![GitHub Pull Requests](https://img.shields.io/github/issues-pr/opengisch/flytower)
+![GitHub last commit](https://img.shields.io/github/last-commit/opengisch/flytower)
 
 [![Powered by QGIS](https://img.shields.io/badge/powered%20by-QGIS-589632?logo=qgis&logoColor=white)](https://qgis.org)
 [![Fed by Redis](https://img.shields.io/badge/fed%20by-Redis-DC382D?logo=redis&logoColor=white)](https://redis.io)
 
-# QGIS-Server-Light
+# Flytower
+
+Look up above a theatre stage and you'll find the fly tower, a tall hidden space where backdrops,
+lights and whole sceneries hang on battens and wait for their cue. Between two scenes the fly system
+lowers the next scenery onto the stage and lifts the old one away, and if you never noticed it
+happening, it did its job exactly right. Flytower plays this part for your geodata: whenever an
+application calls for a map, a legend, features or a process, the scenery prepared in QGIS is lowered
+onto the stage, and nobody in the audience needs to see the ropes. The stagehands pulling them
+are automated workers.
 
 QGIS workers in pure python. Stateless, fed by a redis queue, every job brings
 everything the worker needs to know about the layers it has to handle.
@@ -54,4 +62,4 @@ automatically (`DEV_AUTOSTART=0`), you start it yourself:
 
 ## Contributors
 
-[![Contributors](https://contrib.rocks/image?repo=opengisch/qgis-server-light)](https://github.com/opengisch/qgis-server-light/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=opengisch/flytower)](https://github.com/opengisch/flytower/graphs/contributors)
