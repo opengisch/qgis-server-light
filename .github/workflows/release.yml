@@ -81,7 +81,7 @@ jobs:
           push: true
           target: ${{ matrix.target }}
           tags: |
-            opengisch/qgis-server-light:${{ steps.version.outputs.version }}${{ matrix.suffix }}
+            opengisch/flytower:${{ steps.version.outputs.version }}${{ matrix.suffix }}
           # the SBOM (BuildKit scanner, based on syft) is attached to the image as
           # an attestation, the github release takes it over as asset
           sbom: true
@@ -91,8 +91,8 @@ jobs:
         if: needs.check.outputs.final == 'true'
         run: >-
           docker buildx imagetools create
-          --tag opengisch/qgis-server-light:latest${{ matrix.suffix }}
-          opengisch/qgis-server-light:${{ steps.version.outputs.version }}${{ matrix.suffix }}
+          --tag opengisch/flytower:latest${{ matrix.suffix }}
+          opengisch/flytower:${{ steps.version.outputs.version }}${{ matrix.suffix }}
 
   github-release:
     runs-on: ubuntu-latest
@@ -114,13 +114,13 @@ jobs:
         run: |
           for TARGET in worker exporter; do
             docker buildx imagetools inspect \
-              "opengisch/qgis-server-light:${GITHUB_REF_NAME#v}-${TARGET}" \
+              "opengisch/flytower:${GITHUB_REF_NAME#v}-${TARGET}" \
               --format '{{ json .SBOM.SPDX }}' \
-              > "qgis-server-light-${GITHUB_REF_NAME}-${TARGET}.spdx.json"
+              > "flytower-${GITHUB_REF_NAME}-${TARGET}.spdx.json"
           done
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         # notes: PRs merged since the previous tag, grouped by .github/release.yml
-        run: gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --verify-tag --prerelease=${{ needs.check.outputs.final != 'true' }} qgis-server-light-${GITHUB_REF_NAME}-*.spdx.json
+        run: gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --verify-tag --prerelease=${{ needs.check.outputs.final != 'true' }} flytower-${GITHUB_REF_NAME}-*.spdx.json

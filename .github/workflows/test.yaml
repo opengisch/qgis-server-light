@@ -25,7 +25,7 @@ jobs:
           echo "UID=$(id -u)" >> .env
           echo "GID=$(id -g)" >> .env
           cat .env
-      - name: Build QGIS-Server-Light Image
+      - name: Build Flytower Image
         run: |
           docker compose build worker
       - name: Run tests

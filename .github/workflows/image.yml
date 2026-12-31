@@ -54,13 +54,13 @@ jobs:
           load: ${{ env.PUSH != 'true' }}
           target: ${{ matrix.target }}
           cache-from: type=local,src=cache
-          tags: opengisch/qgis-server-light:pr-${{ github.event.pull_request.number }}${{ matrix.suffix }}
+          tags: opengisch/flytower:pr-${{ github.event.pull_request.number }}${{ matrix.suffix }}
 
       # scanned once into json, sarif and the PR report are converted from it
       - name: Scan ${{ matrix.target }} with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: opengisch/qgis-server-light:pr-${{ github.event.pull_request.number }}${{ matrix.suffix }}
+          image-ref: opengisch/flytower:pr-${{ github.event.pull_request.number }}${{ matrix.suffix }}
           format: json
           output: trivy-${{ matrix.target }}.json
           severity: CRITICAL,HIGH
@@ -128,7 +128,7 @@ jobs:
           for TAG in "pr-${PR_NUMBER}-worker" "pr-${PR_NUMBER}-exporter"; do
             STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -X DELETE \
               -H "Authorization: Bearer ${TOKEN}" \
-              "https://hub.docker.com/v2/repositories/opengisch/qgis-server-light/tags/${TAG}/")
+              "https://hub.docker.com/v2/repositories/opengisch/flytower/tags/${TAG}/")
             echo "${TAG}: ${STATUS}"
             # 404: tag was never pushed (e.g. build failed), nothing to clean up
             [ "${STATUS}" = "204" ] || [ "${STATUS}" = "404" ] || exit 1
