@@ -1,5 +1,5 @@
-from qgis_server_light.interface.common import BaseInterface
-from qgis_server_light.interface.job.feature.output import (
+from flytower.interface.common import BaseInterface
+from flytower.interface.job.feature.output import (
     Attribute,
     Feature,
     FeatureCollection,

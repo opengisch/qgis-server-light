@@ -164,6 +164,136 @@ wheels = [
 ]
 
 [[package]]
+name = "flytower"
+version = "0.0.0"
+source = { editable = "." }
+
+[package.optional-dependencies]
+dispatcher = [
+    { name = "redis" },
+    { name = "xsdata" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "click" },
+    { name = "debugpy" },
+    { name = "flask" },
+    { name = "fpng-py" },
+    { name = "gunicorn" },
+    { name = "hupper" },
+    { name = "mkdocs" },
+    { name = "mkdocs-autorefs" },
+    { name = "mkdocs-gen-files" },
+    { name = "mkdocs-literate-nav" },
+    { name = "mkdocs-material" },
+    { name = "mkdocs-section-index" },
+    { name = "mkdocstrings" },
+    { name = "mkdocstrings-python" },
+    { name = "pillow" },
+    { name = "pixelmatch" },
+    { name = "pyprof2calltree" },
+    { name = "pytest" },
+    { name = "redis" },
+    { name = "ruff" },
+    { name = "ty" },
+    { name = "xsdata" },
+]
+docs = [
+    { name = "mkdocs" },
+    { name = "mkdocs-autorefs" },
+    { name = "mkdocs-gen-files" },
+    { name = "mkdocs-literate-nav" },
+    { name = "mkdocs-material" },
+    { name = "mkdocs-section-index" },
+    { name = "mkdocstrings" },
+    { name = "mkdocstrings-python" },
+]
+exporter = [
+    { name = "click" },
+    { name = "flask" },
+    { name = "gunicorn" },
+    { name = "xsdata" },
+]
+lint-format = [
+    { name = "ruff" },
+]
+test = [
+    { name = "pillow" },
+    { name = "pixelmatch" },
+    { name = "pytest" },
+]
+worker = [
+    { name = "fpng-py" },
+    { name = "hupper" },
+    { name = "redis" },
+    { name = "xsdata" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "flytower", extras = ["interface"], marker = "extra == 'dispatcher'" },
+    { name = "redis", marker = "extra == 'dispatcher'", specifier = "==8.1.0" },
+    { name = "xsdata", marker = "extra == 'dispatcher'", specifier = ">=26.11.1" },
+]
+provides-extras = ["interface", "dispatcher"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "click", specifier = ">=8.5.1" },
+    { name = "debugpy", specifier = ">=1.8.22" },
+    { name = "flask", specifier = ">=3.1.3" },
+    { name = "fpng-py", specifier = ">=0.0.3" },
+    { name = "gunicorn", specifier = "==26.2.0" },
+    { name = "hupper", specifier = ">=1.12.1" },
+    { name = "mkdocs", specifier = ">=1.6,<2.0" },
+    { name = "mkdocs-autorefs", specifier = ">=1.4.5" },
+    { name = "mkdocs-gen-files", specifier = ">=0.6.1" },
+    { name = "mkdocs-literate-nav", specifier = ">=0.6.3" },
+    { name = "mkdocs-material", specifier = ">=9.8.2,<10" },
+    { name = "mkdocs-section-index", specifier = ">=0.3.12" },
+    { name = "mkdocstrings", specifier = ">=1.0.8" },
+    { name = "mkdocstrings-python", specifier = ">=2.0.11" },
+    { name = "pillow", specifier = ">=13.0.0" },
+    { name = "pixelmatch", specifier = ">=0.4.0" },
+    { name = "pyprof2calltree", specifier = ">=1.4.5" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "redis", specifier = "==8.1.0" },
+    { name = "ruff", specifier = ">=0.15.20" },
+    { name = "ty", specifier = ">=0.0.112" },
+    { name = "xsdata", specifier = ">=26.11.1" },
+]
+docs = [
+    { name = "mkdocs", specifier = ">=1.6,<2.0" },
+    { name = "mkdocs-autorefs", specifier = ">=1.4.5" },
+    { name = "mkdocs-gen-files", specifier = ">=0.6.1" },
+    { name = "mkdocs-literate-nav", specifier = ">=0.6.3" },
+    { name = "mkdocs-material", specifier = ">=9.8.2,<10" },
+    { name = "mkdocs-section-index", specifier = ">=0.3.12" },
+    { name = "mkdocstrings", specifier = ">=1.0.8" },
+    { name = "mkdocstrings-python", specifier = ">=2.0.11" },
+]
+exporter = [
+    { name = "click", specifier = ">=8.5.1" },
+    { name = "flask", specifier = ">=3.1.3" },
+    { name = "gunicorn", specifier = "==26.2.0" },
+    { name = "xsdata", specifier = ">=26.11.1" },
+]
+interface = []
+lint-format = [{ name = "ruff", specifier = ">=0.15.20" }]
+test = [
+    { name = "pillow", specifier = ">=13.0.0" },
+    { name = "pixelmatch", specifier = ">=0.4.0" },
+    { name = "pytest", specifier = ">=9.2.0" },
+]
+worker = [
+    { name = "fpng-py", specifier = ">=0.0.3" },
+    { name = "hupper", specifier = ">=1.12.1" },
+    { name = "redis", specifier = "==8.1.0" },
+    { name = "xsdata", specifier = ">=26.11.1" },
+]
+
+[[package]]
 name = "fpng-py"
 version = "0.0.3"
 source = { registry = "https://pypi.org/simple" }
@@ -746,136 +876,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/eb/2e/79c822141bfd05a853236b504869ebc6b70159afc570e1d5a20641782eaa/pyyaml_env_tag-1.1.tar.gz", hash = "sha256:2eb38b75a2d21ee0475d6d97ec19c63287a7e140231e4214969d0eac923cd7ff", size = 5737, upload-time = "2025-05-13T15:24:01.64Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/04/11/432f32f8097b03e3cd5fe57e88efb685d964e2e5178a48ed61e841f7fdce/pyyaml_env_tag-1.1-py3-none-any.whl", hash = "sha256:17109e1a528561e32f026364712fee1264bc2ea6715120891174ed1b980d2e04", size = 4722, upload-time = "2025-05-13T15:23:59.629Z" },
-]
-
-[[package]]
-name = "qgis-server-light"
-version = "0.0.0"
-source = { editable = "." }
-
-[package.optional-dependencies]
-dispatcher = [
-    { name = "redis" },
-    { name = "xsdata" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "click" },
-    { name = "debugpy" },
-    { name = "flask" },
-    { name = "fpng-py" },
-    { name = "gunicorn" },
-    { name = "hupper" },
-    { name = "mkdocs" },
-    { name = "mkdocs-autorefs" },
-    { name = "mkdocs-gen-files" },
-    { name = "mkdocs-literate-nav" },
-    { name = "mkdocs-material" },
-    { name = "mkdocs-section-index" },
-    { name = "mkdocstrings" },
-    { name = "mkdocstrings-python" },
-    { name = "pillow" },
-    { name = "pixelmatch" },
-    { name = "pyprof2calltree" },
-    { name = "pytest" },
-    { name = "redis" },
-    { name = "ruff" },
-    { name = "ty" },
-    { name = "xsdata" },
-]
-docs = [
-    { name = "mkdocs" },
-    { name = "mkdocs-autorefs" },
-    { name = "mkdocs-gen-files" },
-    { name = "mkdocs-literate-nav" },
-    { name = "mkdocs-material" },
-    { name = "mkdocs-section-index" },
-    { name = "mkdocstrings" },
-    { name = "mkdocstrings-python" },
-]
-exporter = [
-    { name = "click" },
-    { name = "flask" },
-    { name = "gunicorn" },
-    { name = "xsdata" },
-]
-lint-format = [
-    { name = "ruff" },
-]
-test = [
-    { name = "pillow" },
-    { name = "pixelmatch" },
-    { name = "pytest" },
-]
-worker = [
-    { name = "fpng-py" },
-    { name = "hupper" },
-    { name = "redis" },
-    { name = "xsdata" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "qgis-server-light", extras = ["interface"], marker = "extra == 'dispatcher'" },
-    { name = "redis", marker = "extra == 'dispatcher'", specifier = "==8.1.0" },
-    { name = "xsdata", marker = "extra == 'dispatcher'", specifier = ">=26.11.1" },
-]
-provides-extras = ["interface", "dispatcher"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "click", specifier = ">=8.5.1" },
-    { name = "debugpy", specifier = ">=1.8.22" },
-    { name = "flask", specifier = ">=3.1.3" },
-    { name = "fpng-py", specifier = ">=0.0.3" },
-    { name = "gunicorn", specifier = "==26.2.0" },
-    { name = "hupper", specifier = ">=1.12.1" },
-    { name = "mkdocs", specifier = ">=1.6,<2.0" },
-    { name = "mkdocs-autorefs", specifier = ">=1.4.5" },
-    { name = "mkdocs-gen-files", specifier = ">=0.6.1" },
-    { name = "mkdocs-literate-nav", specifier = ">=0.6.3" },
-    { name = "mkdocs-material", specifier = ">=9.8.2,<10" },
-    { name = "mkdocs-section-index", specifier = ">=0.3.12" },
-    { name = "mkdocstrings", specifier = ">=1.0.8" },
-    { name = "mkdocstrings-python", specifier = ">=2.0.11" },
-    { name = "pillow", specifier = ">=13.0.0" },
-    { name = "pixelmatch", specifier = ">=0.4.0" },
-    { name = "pyprof2calltree", specifier = ">=1.4.5" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "redis", specifier = "==8.1.0" },
-    { name = "ruff", specifier = ">=0.15.20" },
-    { name = "ty", specifier = ">=0.0.112" },
-    { name = "xsdata", specifier = ">=26.11.1" },
-]
-docs = [
-    { name = "mkdocs", specifier = ">=1.6,<2.0" },
-    { name = "mkdocs-autorefs", specifier = ">=1.4.5" },
-    { name = "mkdocs-gen-files", specifier = ">=0.6.1" },
-    { name = "mkdocs-literate-nav", specifier = ">=0.6.3" },
-    { name = "mkdocs-material", specifier = ">=9.8.2,<10" },
-    { name = "mkdocs-section-index", specifier = ">=0.3.12" },
-    { name = "mkdocstrings", specifier = ">=1.0.8" },
-    { name = "mkdocstrings-python", specifier = ">=2.0.11" },
-]
-exporter = [
-    { name = "click", specifier = ">=8.5.1" },
-    { name = "flask", specifier = ">=3.1.3" },
-    { name = "gunicorn", specifier = "==26.2.0" },
-    { name = "xsdata", specifier = ">=26.11.1" },
-]
-interface = []
-lint-format = [{ name = "ruff", specifier = ">=0.15.20" }]
-test = [
-    { name = "pillow", specifier = ">=13.0.0" },
-    { name = "pixelmatch", specifier = ">=0.4.0" },
-    { name = "pytest", specifier = ">=9.2.0" },
-]
-worker = [
-    { name = "fpng-py", specifier = ">=0.0.3" },
-    { name = "hupper", specifier = ">=1.12.1" },
-    { name = "redis", specifier = "==8.1.0" },
-    { name = "xsdata", specifier = ">=26.11.1" },
 ]
 
 [[package]]

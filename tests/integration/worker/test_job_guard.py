@@ -4,8 +4,8 @@ import time
 import pytest
 from qgis.core import QgsProcessingFeedback
 
-from qgis_server_light.worker import job_guard
-from qgis_server_light.worker.job_guard import (
+from flytower.worker import job_guard
+from flytower.worker.job_guard import (
     JobDismissedError,
     JobGuard,
     JobLimitExceededError,

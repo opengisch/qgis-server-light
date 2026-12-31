@@ -8,19 +8,19 @@ import pytest
 from qgis.core import QgsVectorLayer
 from xsdata.formats.dataclass.parsers import JsonParser
 
-from qgis_server_light.interface.common import BBox, Style
-from qgis_server_light.interface.job.feature.input import (
+from flytower.interface.common import BBox, Style
+from flytower.interface.job.feature.input import (
     FeatureQuery,
-    QslJobInfoFeature,
-    QslJobParameterFeature,
+    JobInfoFeature,
+    JobParameterFeature,
 )
-from qgis_server_light.interface.job.render.input import (
-    QslJobInfoRender,
-    QslJobParameterRender,
+from flytower.interface.job.render.input import (
+    JobInfoRender,
+    JobParameterRender,
 )
-from qgis_server_light.worker.runner.common import JobContext
-from qgis_server_light.worker.runner.feature import GetFeatureRunner
-from qgis_server_light.worker.runner.render import RenderRunner
+from flytower.worker.runner.common import JobContext
+from flytower.worker.runner.feature import GetFeatureRunner
+from flytower.worker.runner.render import RenderRunner
 
 
 def delete(path: str):
@@ -50,19 +50,19 @@ def base_path(tmp_path, data_path):
 
 @pytest.fixture
 def feature_job_info(placenames_layer):
-    yield QslJobInfoFeature(
+    yield JobInfoFeature(
         id=str(uuid.uuid4()),
-        type=QslJobInfoFeature.__name__,
-        job=QslJobParameterFeature(queries=[FeatureQuery(layers=[placenames_layer])]),
+        type=JobInfoFeature.__name__,
+        job=JobParameterFeature(queries=[FeatureQuery(layers=[placenames_layer])]),
     )
 
 
 @pytest.fixture
 def placenames_render_job_info(placenames_layer):
-    yield QslJobInfoRender(
+    yield JobInfoRender(
         id=str(uuid.uuid4()),
-        type=QslJobInfoRender.__name__,
-        job=QslJobParameterRender(
+        type=JobInfoRender.__name__,
+        job=JobParameterRender(
             layers=[placenames_layer],
             bbox=BBox(2485675.21, 2833675.21, 1075128.16, 1295628.16),
             crs="EPSG:2056",
@@ -76,10 +76,10 @@ def placenames_render_job_info(placenames_layer):
 
 @pytest.fixture
 def render_job_info(geotiff_layer):
-    yield QslJobInfoRender(
+    yield JobInfoRender(
         id=str(uuid.uuid4()),
-        type=QslJobInfoRender.__name__,
-        job=QslJobParameterRender(
+        type=JobInfoRender.__name__,
+        job=JobParameterRender(
             layers=[geotiff_layer],
             bbox=BBox(2485675.21, 2833675.21, 1075128.16, 1295628.16),
             crs="EPSG:2056",

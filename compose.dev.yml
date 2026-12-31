@@ -18,7 +18,7 @@ services:
           path: ./docker/dev.start.worker.sh
     volumes:
       - ./:/app:cached
-      - qsl-venv:/home/appuser/.venv
+      - flytower-venv:/home/appuser/.venv
   process-worker:
     environment:
       - "DEV_AUTOSTART=${DEV_AUTOSTART:-1}"
@@ -29,10 +29,10 @@ services:
         GID: "${GID:-1000}"
     volumes:
       - ./:/app:cached
-      - qsl-venv:/home/appuser/.venv
+      - flytower-venv:/home/appuser/.venv
   exporter:
     environment:
-      - "QSL_LOG_LEVEL=${QSL_LOG_LEVEL:-info}"
+      - "FLYTOWER_LOG_LEVEL=${FLYTOWER_LOG_LEVEL:-info}"
     build:
       target: dev
       args:
@@ -40,11 +40,11 @@ services:
         GID: "${GID:-1000}"
     volumes:
       - ./:/app:cached
-      - qsl-venv:/home/appuser/.venv
+      - flytower-venv:/home/appuser/.venv
     command:
       - "/usr/local/bin/dev.start.exporter_api.sh"
   redis:
     ports:
       - "127.0.0.1:1234:6379"
 volumes:
-  qsl-venv:
+  flytower-venv:

@@ -1,6 +1,6 @@
 import pytest
 
-from qgis_server_light.interface.dispatcher.protocol import (
+from flytower.interface.dispatcher.protocol import (
     RedisProtocol,
     RedisPublishProtocol,
     RedisStateProtocol,

@@ -6,11 +6,11 @@ from base64 import urlsafe_b64encode
 
 import pytest
 
-from qgis_server_light.interface.common import Style
-from qgis_server_light.interface.exporter.extract import GdalSource, OgrSource
-from qgis_server_light.interface.job.common.input import QslJobLayer
-from qgis_server_light.worker.qgis import Qgis
-from qgis_server_light.worker.runner.process import ProcessRunner
+from flytower.interface.common import Style
+from flytower.interface.exporter.extract import GdalSource, OgrSource
+from flytower.interface.job.common.input import JobLayer
+from flytower.worker.qgis import Qgis
+from flytower.worker.runner.process import ProcessRunner
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def process_qgis_app(qgis_app):
 
 @pytest.fixture
 def placenames_layer():
-    yield QslJobLayer(
+    yield JobLayer(
         id=str(uuid.uuid4()),
         name="test-local-gpkg",
         source=json.dumps(
@@ -55,7 +55,7 @@ def placenames_layer():
 
 @pytest.fixture
 def geotiff_layer():
-    yield QslJobLayer(
+    yield JobLayer(
         id=str(uuid.uuid4()),
         name="test-local-geotiff",
         source=json.dumps(GdalSource(path="bui20220630.tif").to_qgis_decoded_uri),

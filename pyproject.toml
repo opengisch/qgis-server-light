@@ -1,5 +1,5 @@
 [project]
-name = "qgis-server-light"
+name = "flytower"
 # placeholder, the release workflow sets the version from the tag (vYY.N)
 version = "0.0.0"
 description = "QGIS workers in pure python"
@@ -41,22 +41,22 @@ dependencies = []
 # interface has no deps itself so far
 interface = []
 dispatcher = [
-    "qgis-server-light[interface]",
+    "flytower[interface]",
     "redis==8.1.0",
     "xsdata>=26.11.1",
 ]
 
 [project.urls]
-Homepage = "https://github.com/opengisch/qgis-server-light"
-Documentation = "https://opengisch.github.io/qgis-server-light/"
-Repository = "https://github.com/opengisch/qgis-server-light.git"
-Issues = "https://github.com/opengisch/qgis-server-light/issues"
-Changelog = "https://github.com/opengisch/qgis-server-light/releases"
+Homepage = "https://github.com/opengisch/flytower"
+Documentation = "https://opengisch.github.io/flytower/"
+Repository = "https://github.com/opengisch/flytower.git"
+Issues = "https://github.com/opengisch/flytower/issues"
+Changelog = "https://github.com/opengisch/flytower/releases"
 
 [project.scripts]
-redis-worker = "qgis_server_light.worker.redis:main"
-exporter = "qgis_server_light.exporter.cli:main"
-exporter-api = "qgis_server_light.exporter.api:main"
+redis-worker = "flytower.worker.redis:main"
+exporter = "flytower.exporter.cli:main"
+exporter-api = "flytower.exporter.api:main"
 
 [build-system]
 requires = ["uv_build>=0.13.15,<0.14.0"]

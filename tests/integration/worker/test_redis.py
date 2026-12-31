@@ -8,23 +8,23 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from xsdata.formats.dataclass.parsers import JsonParser
 from xsdata.formats.dataclass.serializers import JsonSerializer
 
-from qgis_server_light.interface.common import BBox
-from qgis_server_light.interface.job.common.input import ExecutionMode
-from qgis_server_light.interface.job.common.output import JobResult
-from qgis_server_light.interface.job.process.input import (
+from flytower.interface.common import BBox
+from flytower.interface.job.common.input import ExecutionMode
+from flytower.interface.job.common.output import JobResult
+from flytower.interface.job.process.input import (
     ExecuteInput,
-    QslJobInfoExecuteProcess,
-    QslJobParameterExecuteProcess,
+    JobInfoExecuteProcess,
+    JobParameterExecuteProcess,
 )
-from qgis_server_light.interface.job.render.input import (
-    QslJobInfoRender,
-    QslJobParameterRender,
+from flytower.interface.job.render.input import (
+    JobInfoRender,
+    JobParameterRender,
 )
-from qgis_server_light.interface.worker.info import EngineInfo, QgisInfo
-from qgis_server_light.interface.worker.info import Status as EngineStatus
-from qgis_server_light.worker.engine import EngineContext
-from qgis_server_light.worker.job_guard import JobDismissedError, JobLimitExceededError
-from qgis_server_light.worker.redis import (
+from flytower.interface.worker.info import EngineInfo, QgisInfo
+from flytower.interface.worker.info import Status as EngineStatus
+from flytower.worker.engine import EngineContext
+from flytower.worker.job_guard import JobDismissedError, JobLimitExceededError
+from flytower.worker.redis import (
     DEFAULT_RUNNER_PLUGINS,
     JobProgress,
     RedisPublishEngine,
@@ -86,10 +86,10 @@ def pipeline():
 @pytest.fixture
 def job_info():
     # a process job, the guard only looks at it when it has to give up on it
-    yield QslJobInfoExecuteProcess(
+    yield JobInfoExecuteProcess(
         id="job_1",
-        type="QslJobInfoExecuteProcess",
-        job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+        type="JobInfoExecuteProcess",
+        job=JobParameterExecuteProcess(process_id="native:centroids"),
     )
 
 
@@ -150,31 +150,31 @@ class TestRedisEngineWaitForConnection:
             RedisConnectionError("Connection refused."),
             True,
         ]
-        engine.wait_for_connection(client, "redis://qsl-redis:6379")
+        engine.wait_for_connection(client, "redis://flytower-redis:6379")
         # a second outage, redis answers on the second ping
         client.ping.side_effect = [RedisConnectionError("Connection refused."), True]
-        engine.wait_for_connection(client, "redis://qsl-redis:6379")
+        engine.wait_for_connection(client, "redis://flytower-redis:6379")
 
         # the second outage counts from the beginning, the outages don't add up until
         # the worker gives up
         assert retry_connection.call_args_list == [
-            call("redis://qsl-redis:6379", 1),
-            call("redis://qsl-redis:6379", 2),
-            call("redis://qsl-redis:6379", 1),
+            call("redis://flytower-redis:6379", 1),
+            call("redis://flytower-redis:6379", 2),
+            call("redis://flytower-redis:6379", 1),
         ]
 
 
 class TestRedisEngineServeJobs:
     def test_failed_job_is_reported_as_failed(self, engine, client, monkeypatch):
         # a render job with a point bbox is waiting in the queue
-        engine.available_job_info_classes = {"QslJobInfoRender": QslJobInfoRender}
+        engine.available_job_info_classes = {"JobInfoRender": JobInfoRender}
         client.blpop.return_value = ("jobs", "job_1")
         client.hget.side_effect = [
             JsonSerializer().render(
-                QslJobInfoRender(
+                JobInfoRender(
                     id="job_1",
-                    type="QslJobInfoRender",
-                    job=QslJobParameterRender(
+                    type="JobInfoRender",
+                    job=JobParameterRender(
                         layers=[],
                         bbox=BBox(2600000, 2600000, 1200000, 1200000),
                         crs="EPSG:2056",
@@ -183,7 +183,7 @@ class TestRedisEngineServeJobs:
                     ),
                 )
             ),
-            "QslJobInfoRender",
+            "JobInfoRender",
         ]
 
         # the runner fails on it, meanwhile the worker is told to stop, so this
@@ -194,7 +194,7 @@ class TestRedisEngineServeJobs:
 
         monkeypatch.setattr(engine, "process", process)
         pipeline = Mock()
-        engine.serve_jobs(client, pipeline, "redis://qsl-redis:6379")
+        engine.serve_jobs(client, pipeline, "redis://flytower-redis:6379")
 
         # the job was running and is failed now, the dispatcher must not see it
         # running forever
@@ -209,17 +209,17 @@ class TestRedisEngineServeJobs:
     def test_progress_of_running_job_reaches_job_hash(self, client, monkeypatch):
         # a process job is waiting in the queue of the state engine
         engine = StateEngineWithoutQgis()
-        engine.available_job_info_classes = {"QslJobInfoExecuteProcess": QslJobInfoExecuteProcess}
+        engine.available_job_info_classes = {"JobInfoExecuteProcess": JobInfoExecuteProcess}
         client.blpop.return_value = ("jobs:process", "job_1")
         client.hget.side_effect = [
             JsonSerializer().render(
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="job_1",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(process_id="native:centroids"),
                 )
             ),
-            "QslJobInfoExecuteProcess",
+            "JobInfoExecuteProcess",
         ]
 
         # the algorithm reports its progress while it runs, meanwhile the worker is
@@ -230,14 +230,14 @@ class TestRedisEngineServeJobs:
             return JobResult(
                 id="job_1",
                 data=b'{"outputs": [], "log": ""}',
-                content_type="application/qgis-server-light.interface.job.process.ProcessResult",
+                content_type="application/flytower.interface.job.process.ProcessResult",
             )
 
         monkeypatch.setattr(engine, "process", process)
         # nobody dismisses the job
         client.hexists.return_value = False
         pipeline = Mock()
-        engine.serve_jobs(client, pipeline, "redis://qsl-redis:6379")
+        engine.serve_jobs(client, pipeline, "redis://flytower-redis:6379")
 
         # the progress went through the client right away, the pipeline is only
         # executed when the job is finished
@@ -247,17 +247,17 @@ class TestRedisEngineServeJobs:
     def test_dismissed_job_is_logged_as_info(self, client, monkeypatch, caplog):
         # a process job is waiting in the queue of the state engine
         engine = StateEngineWithoutQgis()
-        engine.available_job_info_classes = {"QslJobInfoExecuteProcess": QslJobInfoExecuteProcess}
+        engine.available_job_info_classes = {"JobInfoExecuteProcess": JobInfoExecuteProcess}
         client.blpop.return_value = ("jobs:process", "job_1")
         client.hget.side_effect = [
             JsonSerializer().render(
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="job_1",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(process_id="native:centroids"),
                 )
             ),
-            "QslJobInfoExecuteProcess",
+            "JobInfoExecuteProcess",
         ]
         client.hexists.return_value = False
 
@@ -270,7 +270,7 @@ class TestRedisEngineServeJobs:
         monkeypatch.setattr(engine, "process", process)
         pipeline = Mock()
         with caplog.at_level(logging.INFO):
-            engine.serve_jobs(client, pipeline, "redis://qsl-redis:6379")
+            engine.serve_jobs(client, pipeline, "redis://flytower-redis:6379")
 
         assert call.hset("job:job_1", "status", "dismissed") in pipeline.mock_calls
         # it is what somebody asked for, no error with a traceback
@@ -282,17 +282,17 @@ class TestRedisEngineServeJobs:
         # a process-worker started with `--once`, the queue holds more than one job
         engine = StateEngineWithoutQgis()
         engine.once = True
-        engine.available_job_info_classes = {"QslJobInfoExecuteProcess": QslJobInfoExecuteProcess}
+        engine.available_job_info_classes = {"JobInfoExecuteProcess": JobInfoExecuteProcess}
         client.blpop.return_value = ("jobs:process", "job_1")
         client.hget.side_effect = [
             JsonSerializer().render(
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="job_1",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(process_id="native:centroids"),
                 )
             ),
-            "QslJobInfoExecuteProcess",
+            "JobInfoExecuteProcess",
         ]
         client.hexists.return_value = False
         processed = []
@@ -303,11 +303,11 @@ class TestRedisEngineServeJobs:
             return JobResult(
                 id="job_1",
                 data=b'{"outputs": [], "log": ""}',
-                content_type="application/qgis-server-light.interface.job.process.ProcessResult",
+                content_type="application/flytower.interface.job.process.ProcessResult",
             )
 
         monkeypatch.setattr(engine, "process", process)
-        engine.serve_jobs(client, Mock(), "redis://qsl-redis:6379")
+        engine.serve_jobs(client, Mock(), "redis://flytower-redis:6379")
 
         # the loop ended on its own after the first job
         assert processed == ["job_1"]
@@ -372,7 +372,7 @@ class TestRedisEngineCrash:
 
         # the error is not swallowed, the worker still goes down with it
         with pytest.raises(RuntimeError, match="unexpected"):
-            engine.run("redis://qsl-redis:6379")
+            engine.run("redis://flytower-redis:6379")
         # but its last beat tells redis that it crashed
         info_json = client.pipeline.return_value.hset.call_args.kwargs["mapping"]["info"]
         assert JsonParser().from_string(info_json, EngineInfo).status == EngineStatus.CRASHED
@@ -385,7 +385,7 @@ class TestRedisEngineCrash:
         monkeypatch.setattr(engine, "serve_jobs", Mock(side_effect=SystemExit(404)))
 
         with pytest.raises(SystemExit):
-            engine.run("redis://qsl-redis:6379")
+            engine.run("redis://flytower-redis:6379")
         # the last beat is still the one from registering
         info_json = client.pipeline.return_value.hset.call_args.kwargs["mapping"]["info"]
         assert JsonParser().from_string(info_json, EngineInfo).status == EngineStatus.STARTING
@@ -398,7 +398,7 @@ class TestRedisEngineCrash:
         monkeypatch.setattr(engine, "serve_jobs", Mock())
 
         with pytest.raises(SystemExit) as exit_info:
-            engine.run("redis://qsl-redis:6379")
+            engine.run("redis://flytower-redis:6379")
         assert exit_info.value.code == 0
         # the worker stays in the list until its last beat is too old, so its processes
         # don't vanish until the next worker booted
@@ -408,7 +408,7 @@ class TestRedisEngineCrash:
     def test_crash_report_without_redis_is_only_logged(self, engine, client, caplog):
         # redis is gone as well, the original error must not be covered by a redis one
         client.pipeline.return_value.execute.side_effect = RedisConnectionError(
-            "Error 111 connecting to qsl-redis:6379. Connection refused."
+            "Error 111 connecting to flytower-redis:6379. Connection refused."
         )
         engine.report_crash(client)
         assert engine.info.status == EngineStatus.CRASHED
@@ -454,10 +454,10 @@ class TestRedisStateEngine:
         "job_info,expected",
         [
             (
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="my_cool_id",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(
                         process_id="native:centroids",
                         inputs=[ExecuteInput("ALL_PARTS", [False])],
                     ),
@@ -468,7 +468,7 @@ class TestRedisStateEngine:
                     call.hset(
                         "job:my_cool_id",
                         "result_content_type",
-                        "application/qgis-server-light.interface.job.process.ProcessResult",
+                        "application/flytower.interface.job.process.ProcessResult",
                     ),
                     call.expire("job:my_cool_id", 86400),
                     call.hset("job:my_cool_id", "status", "succeed"),
@@ -480,10 +480,10 @@ class TestRedisStateEngine:
                 ],
             ),
             (
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="my_cool_id",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(
                         process_id="native:centroids",
                         inputs=[ExecuteInput("ALL_PARTS", [False])],
                     ),
@@ -494,7 +494,7 @@ class TestRedisStateEngine:
                     call.hset(
                         "job:my_cool_id",
                         "result_content_type",
-                        "application/qgis-server-light.interface.job.process.ProcessResult",
+                        "application/flytower.interface.job.process.ProcessResult",
                     ),
                     call.expire("job:my_cool_id", 86400),
                     call.hset("job:my_cool_id", "status", "succeed"),
@@ -510,7 +510,7 @@ class TestRedisStateEngine:
         result = JobResult(
             id="my_cool_id",
             data=b'{"outputs": [], "log": ""}',
-            content_type="application/qgis-server-light.interface.job.process.ProcessResult",
+            content_type="application/flytower.interface.job.process.ProcessResult",
         )
         engine.succeed_job("my_cool_id", job_info, result, pipeline, 0.0)
         assert pipeline.mock_calls == expected
@@ -519,10 +519,10 @@ class TestRedisStateEngine:
         "job_info,expected",
         [
             (
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="my_cool_id",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(
                         process_id="native:centroids",
                         inputs=[ExecuteInput("ALL_PARTS", [False])],
                     ),
@@ -540,10 +540,10 @@ class TestRedisStateEngine:
                 ],
             ),
             (
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="my_cool_id",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(
                         process_id="native:centroids",
                         inputs=[ExecuteInput("ALL_PARTS", [False])],
                     ),

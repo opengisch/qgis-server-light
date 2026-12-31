@@ -9,35 +9,35 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 from xsdata.formats.dataclass.serializers import JsonSerializer
 
-from qgis_server_light.dispatcher.redis_asio import RedisQueue, RedisStateQueue
-from qgis_server_light.interface.common import BBox
-from qgis_server_light.interface.dispatcher.common import JobState, Status, Worker
-from qgis_server_light.interface.job.common.input import ExecutionMode, QslJobParameter
-from qgis_server_light.interface.job.common.output import JobResult
-from qgis_server_light.interface.job.crs.input import QslJobInfoCrs, QslJobParameterCrs
-from qgis_server_light.interface.job.feature.input import (
-    QslJobInfoFeature,
-    QslJobParameterFeature,
+from flytower.dispatcher.redis_asio import RedisQueue, RedisStateQueue
+from flytower.interface.common import BBox
+from flytower.interface.dispatcher.common import JobState, Status, Worker
+from flytower.interface.job.common.input import ExecutionMode, JobParameter
+from flytower.interface.job.common.output import JobResult
+from flytower.interface.job.crs.input import JobInfoCrs, JobParameterCrs
+from flytower.interface.job.feature.input import (
+    JobInfoFeature,
+    JobParameterFeature,
 )
-from qgis_server_light.interface.job.feature_info.input import (
-    QslJobInfoFeatureInfo,
-    QslJobParameterFeatureInfo,
+from flytower.interface.job.feature_info.input import (
+    JobInfoFeatureInfo,
+    JobParameterFeatureInfo,
 )
-from qgis_server_light.interface.job.legend.input import (
-    QslJobInfoLegend,
-    QslJobParameterLegend,
+from flytower.interface.job.legend.input import (
+    JobInfoLegend,
+    JobParameterLegend,
 )
-from qgis_server_light.interface.job.process.input import (
+from flytower.interface.job.process.input import (
     ExecuteInput,
-    QslJobInfoExecuteProcess,
-    QslJobParameterExecuteProcess,
+    JobInfoExecuteProcess,
+    JobParameterExecuteProcess,
 )
-from qgis_server_light.interface.job.render.input import (
-    QslJobInfoRender,
-    QslJobParameterRender,
+from flytower.interface.job.render.input import (
+    JobInfoRender,
+    JobParameterRender,
 )
-from qgis_server_light.interface.worker.info import EngineInfo, QgisInfo
-from qgis_server_light.interface.worker.info import Status as WorkerStatus
+from flytower.interface.worker.info import EngineInfo, QgisInfo
+from flytower.interface.worker.info import Status as WorkerStatus
 
 
 class TestDeriveJobInfo:
@@ -45,23 +45,23 @@ class TestDeriveJobInfo:
         "job_parameter,expected_class",
         [
             (
-                QslJobParameterRender(
+                JobParameterRender(
                     layers=[],
                     bbox=BBox(x_min=0.0, x_max=1.0, y_min=0.0, y_max=1.0),
                     crs="EPSG:2056",
                     width=256,
                     height=256,
                 ),
-                QslJobInfoRender,
+                JobInfoRender,
             ),
             (
-                QslJobParameterFeatureInfo(
+                JobParameterFeatureInfo(
                     INFO_FORMAT="application/json", QUERY_LAYERS="a", I="1", J="1"
                 ),
-                QslJobInfoFeatureInfo,
+                JobInfoFeatureInfo,
             ),
-            (QslJobParameterLegend(layers=[]), QslJobInfoLegend),
-            (QslJobParameterFeature(queries=[]), QslJobInfoFeature),
+            (JobParameterLegend(layers=[]), JobInfoLegend),
+            (JobParameterFeature(queries=[]), JobInfoFeature),
         ],
     )
     def test_supported(self, job_parameter, expected_class):
@@ -73,7 +73,7 @@ class TestDeriveJobInfo:
 
     def test_unsupported(self):
         with pytest.raises(TypeError, match="Unsupported runner type"):
-            RedisQueue.derive_job_info("blabla", QslJobParameter())
+            RedisQueue.derive_job_info("blabla", JobParameter())
 
 
 @pytest.fixture
@@ -104,7 +104,7 @@ class TestRedisQueue:
         assert RedisQueue.channel("my_cool_id") == "notifications:my_cool_id"
 
     def test_post_subscribes_before_queuing(self, client, pipeline, pubsub, monkeypatch):
-        monkeypatch.setattr("qgis_server_light.dispatcher.redis_asio.uuid4", lambda: "my_cool_id")
+        monkeypatch.setattr("flytower.dispatcher.redis_asio.uuid4", lambda: "my_cool_id")
         # the worker finished the job successfully
         pubsub.get_message.return_value = {
             "data": pickle.dumps(JobResult(id="my_cool_id", data=b"", content_type="image/png"))
@@ -115,7 +115,7 @@ class TestRedisQueue:
         recorder.attach_mock(pubsub.subscribe, "subscribe")
         recorder.attach_mock(pipeline.rpush, "rpush")
 
-        result, status = asyncio.run(RedisQueue(client).post(QslJobParameterLegend(layers=[])))
+        result, status = asyncio.run(RedisQueue(client).post(JobParameterLegend(layers=[])))
         assert status == Status.SUCCESS.value
         # a fast job could publish its result before anyone listens, so we subscribe first
         assert recorder.mock_calls == [
@@ -126,18 +126,18 @@ class TestRedisQueue:
     def test_post_sets_queued_status_in_queuing_transaction(
         self, client, pipeline, pubsub, monkeypatch
     ):
-        monkeypatch.setattr("qgis_server_light.dispatcher.redis_asio.uuid4", lambda: "my_cool_id")
+        monkeypatch.setattr("flytower.dispatcher.redis_asio.uuid4", lambda: "my_cool_id")
         pubsub.get_message.return_value = {
             "data": pickle.dumps(JobResult(id="my_cool_id", data=b"", content_type="image/png"))
         }
         client.hget.return_value = Status.SUCCESS.value.encode()
 
-        asyncio.run(RedisQueue(client).post(QslJobParameterLegend(layers=[])))
+        asyncio.run(RedisQueue(client).post(JobParameterLegend(layers=[])))
         # the queued status is written before the job is queued and in the same
         # transaction, so it can't overwrite a status the worker set already
         assert pipeline.mock_calls == [
             call.hset("job:my_cool_id", "info", ANY),
-            call.hset("job:my_cool_id", "info_type", "QslJobInfoLegend"),
+            call.hset("job:my_cool_id", "info_type", "JobInfoLegend"),
             call.hset("job:my_cool_id", "status", "queued"),
             call.hset("job:my_cool_id", "timestamp.queued", ANY),
             call.hset("job:my_cool_id", "timestamp.last_update", ANY),
@@ -150,19 +150,19 @@ class TestRedisQueue:
         "job_parameter,job_info",
         [
             (
-                QslJobParameterLegend(layers=[]),
-                QslJobInfoLegend(
+                JobParameterLegend(layers=[]),
+                JobInfoLegend(
                     id="my_cool_id",
-                    type="QslJobInfoLegend",
-                    job=QslJobParameterLegend(layers=[]),
+                    type="JobInfoLegend",
+                    job=JobParameterLegend(layers=[]),
                 ),
             ),
             (
-                QslJobParameterCrs(identifiers=["EPSG:2056"]),
-                QslJobInfoCrs(
+                JobParameterCrs(identifiers=["EPSG:2056"]),
+                JobInfoCrs(
                     id="my_cool_id",
-                    type="QslJobInfoCrs",
-                    job=QslJobParameterCrs(identifiers=["EPSG:2056"]),
+                    type="JobInfoCrs",
+                    job=JobParameterCrs(identifiers=["EPSG:2056"]),
                 ),
             ),
         ],
@@ -171,7 +171,7 @@ class TestRedisQueue:
         """Subscribes before queuing, queues with the queued status in one transaction
         on the publish queue and deletes the job hash in the end."""
         # `post` generates the job id, it is fixed so the expected calls can name it
-        monkeypatch.setattr("qgis_server_light.dispatcher.redis_asio.uuid4", lambda: "my_cool_id")
+        monkeypatch.setattr("flytower.dispatcher.redis_asio.uuid4", lambda: "my_cool_id")
         pubsub.get_message.return_value = {
             "data": pickle.dumps(JobResult(id="my_cool_id", data=b"png", content_type="image/png"))
         }
@@ -227,7 +227,7 @@ class TestRedisQueue:
     def test_post_returns_published_result(self, client, pubsub, status, message, expected):
         pubsub.get_message.return_value = message
         client.hget.return_value = status
-        job_parameter = QslJobParameterLegend(layers=[])
+        job_parameter = JobParameterLegend(layers=[])
         assert asyncio.run(RedisQueue(client).post(job_parameter)) == expected
 
 
@@ -250,7 +250,9 @@ class TestRedisQueueIsReachable:
     @pytest.mark.parametrize(
         "ping_error",
         [
-            RedisConnectionError("Error 111 connecting to qsl-redis:6379. Connection refused."),
+            RedisConnectionError(
+                "Error 111 connecting to flytower-redis:6379. Connection refused."
+            ),
             RedisTimeoutError("Timeout connecting to server"),
         ],
     )
@@ -405,10 +407,10 @@ class TestRedisStateQueue:
         [
             (
                 ExecutionMode.SYNC,
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="my_cool_id",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(
                         process_id="native:centroids",
                         inputs=[ExecuteInput("ALL_PARTS", [False])],
                     ),
@@ -417,10 +419,10 @@ class TestRedisStateQueue:
             ),
             (
                 ExecutionMode.ASYNC,
-                QslJobInfoExecuteProcess(
+                JobInfoExecuteProcess(
                     id="my_cool_id",
-                    type="QslJobInfoExecuteProcess",
-                    job=QslJobParameterExecuteProcess(
+                    type="JobInfoExecuteProcess",
+                    job=JobParameterExecuteProcess(
                         process_id="native:centroids",
                         inputs=[ExecuteInput("ALL_PARTS", [False])],
                     ),
@@ -432,14 +434,14 @@ class TestRedisStateQueue:
     def test_submit_calls(self, client, pipeline, execution_mode, job_info):
         """Queues with the execution mode in the job info, the queued status and the
         expiry in one transaction on the state queue."""
-        job_parameter = QslJobParameterExecuteProcess(
+        job_parameter = JobParameterExecuteProcess(
             process_id="native:centroids",
             inputs=[ExecuteInput("ALL_PARTS", [False])],
         )
         asyncio.run(RedisStateQueue(client).submit("my_cool_id", job_parameter, execution_mode))
         assert pipeline.mock_calls == [
             call.hset("job:my_cool_id", "info", JsonSerializer().render(job_info)),
-            call.hset("job:my_cool_id", "info_type", "QslJobInfoExecuteProcess"),
+            call.hset("job:my_cool_id", "info_type", "JobInfoExecuteProcess"),
             call.hset("job:my_cool_id", "status", "queued"),
             call.hset("job:my_cool_id", "timestamp.queued", ANY),
             call.hset("job:my_cool_id", "timestamp.last_update", ANY),
@@ -451,7 +453,7 @@ class TestRedisStateQueue:
 
     def test_submit_unsupported(self, client):
         with pytest.raises(TypeError, match="Unsupported runner type"):
-            asyncio.run(RedisStateQueue(client).submit("my_cool_id", QslJobParameter()))
+            asyncio.run(RedisStateQueue(client).submit("my_cool_id", JobParameter()))
 
     def test_state_missing(self, client):
         # redis answers an empty hash for a key which does not exist
@@ -478,7 +480,7 @@ class TestRedisStateQueue:
                     b"timestamp.last_update": b"2026-11-08T13:00:01",
                     b"result": b'{"outputs": [], "log": ""}',
                     b"result_content_type": (
-                        b"application/qgis-server-light.interface.job.process.ProcessResult"
+                        b"application/flytower.interface.job.process.ProcessResult"
                     ),
                 },
                 JobState(
@@ -488,9 +490,7 @@ class TestRedisStateQueue:
                     result=JobResult(
                         id="my_cool_id",
                         data=b'{"outputs": [], "log": ""}',
-                        content_type=(
-                            "application/qgis-server-light.interface.job.process.ProcessResult"
-                        ),
+                        content_type=("application/flytower.interface.job.process.ProcessResult"),
                     ),
                 ),
             ),

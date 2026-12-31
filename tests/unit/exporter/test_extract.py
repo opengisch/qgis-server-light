@@ -22,9 +22,9 @@ from qgis.core import (
 )
 from xsdata.formats.dataclass.serializers import JsonSerializer, XmlSerializer
 
-from qgis_server_light.exporter.exceptions import ExportFailure
-from qgis_server_light.exporter.extract import Exporter
-from qgis_server_light.interface.exporter.extract import (
+from flytower.exporter.exceptions import ExportFailure
+from flytower.exporter.extract import Exporter
+from flytower.interface.exporter.extract import (
     ExportMessage,
     FieldConstraints,
     Range,
@@ -48,11 +48,11 @@ def qgis_project(qgis_app):
         project.clear()
 
 
-class TestCreateQslSourcePostgresql:
+class TestCreateSourcePostgresql:
     def test_explicit_sslmode_is_kept(self):
         # decoded datasources are stringified by Exporter.extract_datasource_dict()
         datasource = {"service": "my_service", "table": "my_table", "key": "id", "sslmode": "3"}
-        source = Exporter.create_qsl_source_postgresql(datasource)
+        source = Exporter.create_source_postgresql(datasource)
         assert source.sslmode == 3
         assert source.ssl_mode_text == "require"
 
@@ -67,7 +67,7 @@ class TestCreateQslSourcePostgresql:
             "table": "my_table",
             "key": "id",
         }
-        source = Exporter.create_qsl_source_postgresql(datasource)
+        source = Exporter.create_source_postgresql(datasource)
         assert source.service is None
         assert source.host == "db.example.com"
         assert source.port == 5432
@@ -82,16 +82,16 @@ class TestPostgresServiceExport:
     the pg_service.conf and never reach the exported configuration.
     """
 
-    service_user = "qsl_service_user"
-    service_password = "qsl_service_password"  # NOSONAR
-    service_dbname = "qsl_service_db"
+    service_user = "flytower_service_user"
+    service_password = "flytower_service_password"  # NOSONAR
+    service_dbname = "flytower_service_db"
 
     @pytest.fixture
     def project_path(self, qgis_app, tmp_path, monkeypatch):
         pg_service_file = tmp_path / "pg_service.conf"
         # unreachable port, so that libpq fails right away instead of connecting
         pg_service_file.write_text(
-            "[qsl_test]\n"
+            "[flytower_test]\n"
             "host=127.0.0.1\n"
             "port=1\n"
             f"dbname={self.service_dbname}\n"
@@ -105,7 +105,7 @@ class TestPostgresServiceExport:
         project.setCrs(QgsCoordinateReferenceSystem("EPSG:2056"))
         project.addMapLayer(
             QgsVectorLayer(
-                "service='qsl_test' key='id' type=Point srid=2056 "
+                "service='flytower_test' key='id' type=Point srid=2056 "
                 'table="public"."my_table" (geom)',
                 "my_layer",
                 "postgres",
@@ -128,7 +128,7 @@ class TestPostgresServiceExport:
 
     def test_source_only_references_the_service(self, config):
         source = config.datasets.vector[0].source.postgres
-        assert source.service == "qsl_test"
+        assert source.service == "flytower_test"
         assert source.host is None
         assert source.port is None
         assert source.dbname is None
@@ -141,7 +141,7 @@ class TestPostgresServiceExport:
     @pytest.mark.parametrize("serializer_class", [JsonSerializer, XmlSerializer])
     def test_service_credentials_are_not_serialized(self, config, serializer_class):
         output = serializer_class().render(config)
-        assert "qsl_test" in output
+        assert "flytower_test" in output
         assert self.service_password not in output
         assert self.service_user not in output
         assert self.service_dbname not in output
@@ -341,8 +341,8 @@ class TestFieldNullable:
             ([NOT_NULL, UNIQUE], True, False),
         ],
     )
-    def test_create_qsl_field_from_qgis_field_nullable(self, qgis_field, is_primary_key, expected):
-        field = Exporter.create_qsl_field_from_qgis_field(qgis_field, is_primary_key)
+    def test_create_field_from_qgis_field_nullable(self, qgis_field, is_primary_key, expected):
+        field = Exporter.create_field_from_qgis_field(qgis_field, is_primary_key)
         assert field.nullable is expected
 
 
@@ -370,14 +370,14 @@ class TestFieldConstraints:
             ),
         ],
     )
-    def test_create_qsl_field_constraints(self, constraints, expression, expected):
+    def test_create_field_constraints(self, constraints, expression, expected):
         field = QgsField("height")
         field_constraints = field.constraints()
         for constraint in constraints:
             field_constraints.setConstraint(constraint)
         field_constraints.setConstraintExpression(expression)
         field.setConstraints(field_constraints)
-        assert Exporter.create_qsl_field_constraints(field) == expected
+        assert Exporter.create_field_constraints(field) == expected
 
     def test_field_carries_its_constraints(self):
         field = QgsField("height")
@@ -386,9 +386,9 @@ class TestFieldConstraints:
         field.setConstraints(field_constraints)
         # the constraints travel with the exported field, the nullable flag next to it
         # stays as it was
-        qsl_field = Exporter.create_qsl_field_from_qgis_field(field, is_primary_key=False)
-        assert qsl_field.constraints == FieldConstraints(not_null=True, unique=False)
-        assert qsl_field.nullable is False
+        flytower_field = Exporter.create_field_from_qgis_field(field, is_primary_key=False)
+        assert flytower_field.constraints == FieldConstraints(not_null=True, unique=False)
+        assert flytower_field.nullable is False
 
 
 class TestValueMap:
@@ -435,8 +435,8 @@ class TestValueMap:
             ({}, ValueMap(entries=[])),
         ],
     )
-    def test_create_qsl_value_map(self, config, expected):
-        assert Exporter.create_qsl_value_map(config) == expected
+    def test_create_value_map(self, config, expected):
+        assert Exporter.create_value_map(config) == expected
 
     def test_null_entry_becomes_the_null_representation(self):
         config = {
@@ -445,7 +445,7 @@ class TestValueMap:
                 {"Forest": "F"},
             ]
         }
-        value_map = Exporter.create_qsl_value_map(config)
+        value_map = Exporter.create_value_map(config)
         # the NULL entry is no selectable value, it only tells how NULL is shown
         assert value_map.entries == [ValueMapEntry(key="F", description="Forest")]
         assert value_map.null_representation == "<unknown>"
@@ -496,15 +496,15 @@ class TestEditorWidget:
             ),
         ],
     )
-    def test_create_qsl_editor_widget(self, widget_type, config, expected_definition):
+    def test_create_editor_widget(self, widget_type, config, expected_definition):
         setup = QgsEditorWidgetSetup(widget_type, config)
-        editor_widget = Exporter.create_qsl_editor_widget(setup)
+        editor_widget = Exporter.create_editor_widget(setup)
         assert editor_widget.definition == expected_definition
 
     @pytest.mark.parametrize("widget_type", ["TextEdit", "DateTime", "CheckBox", ""])
     def test_other_editor_widgets_are_not_exported(self, widget_type):
         setup = QgsEditorWidgetSetup(widget_type, {})
-        assert Exporter.create_qsl_editor_widget(setup) is None
+        assert Exporter.create_editor_widget(setup) is None
 
     def test_value_relation_defaults(self):
         # QGIS writes an empty filter expression when none is set, it must not reach the
@@ -515,7 +515,7 @@ class TestEditorWidget:
             "Value": "label",
             "FilterExpression": "",
         }
-        assert Exporter.create_qsl_value_relation(config) == ValueRelation(
+        assert Exporter.create_value_relation(config) == ValueRelation(
             layer_id="land_use_types_3f1c",
             key_field="code",
             value_field="label",
@@ -525,13 +525,13 @@ class TestEditorWidget:
         )
 
     def test_range_without_limits(self):
-        assert Exporter.create_qsl_range({}) == Range(minimum=None, maximum=None, step=None)
+        assert Exporter.create_range({}) == Range(minimum=None, maximum=None, step=None)
 
     def test_field_carries_its_editor_widget(self):
         field = QgsField("land_use")
         field.setEditorWidgetSetup(QgsEditorWidgetSetup("ValueMap", {"map": [{"Forest": "F"}]}))
-        qsl_field = Exporter.create_qsl_field_from_qgis_field(field, is_primary_key=False)
-        assert qsl_field.editor_widget.value_map == ValueMap(
+        flytower_field = Exporter.create_field_from_qgis_field(field, is_primary_key=False)
+        assert flytower_field.editor_widget.value_map == ValueMap(
             entries=[ValueMapEntry(key="F", description="Forest")]
         )
 
@@ -554,7 +554,7 @@ class TestGeneratedPrimaryKey:
         assert qgis_project.write(str(path))
         exporter = Exporter(str(path))
 
-        fields = exporter.create_qsl_fields_from_qgis_field(layer)
+        fields = exporter.create_fields_from_qgis_field(layer)
         # the fid is the primary key of the GeoPackage and assigned by GDAL
         fid = fields[0]
         assert fid.name == "fid"
@@ -653,7 +653,7 @@ class TestRelations:
     consumer resolves them.
     """
 
-    def test_create_qsl_relations(self, qgis_app):
+    def test_create_relations(self, qgis_app):
         project = QgsProject()
         owners = QgsVectorLayer(
             "None?field=id:integer&field=country:string&field=name:string", "owners", "memory"
@@ -678,7 +678,7 @@ class TestRelations:
 
         # PyQGIS hands the field pairs over as a dict built from a QMap, so they come
         # sorted by the referencing field and not in the order they were added
-        assert Exporter.create_qsl_relations(project) == [
+        assert Exporter.create_relations(project) == [
             Relation(
                 id="parcels_owners_rel",
                 name="Parcel owner",
@@ -695,7 +695,7 @@ class TestRelations:
         ]
 
     def test_project_without_relations(self, qgis_app):
-        assert Exporter.create_qsl_relations(QgsProject()) == []
+        assert Exporter.create_relations(QgsProject()) == []
 
 
 class TestLayerCrs:
@@ -708,7 +708,7 @@ class TestLayerCrs:
         layer = QgsVectorLayer("Point?crs=EPSG:2056", "with_crs", "memory")
         # a layer CRS overridden in the project does not change what the data is in
         layer.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
-        assert Exporter.create_qsl_crs_from_qgs_layer(layer).auth_id == "EPSG:2056"
+        assert Exporter.create_crs_from_qgs_layer(layer).auth_id == "EPSG:2056"
 
     def test_layer_crs_is_taken_when_provider_has_none(self, qgis_app):
         # without any crs parameter the memory provider falls back to EPSG:4326, only an
@@ -716,7 +716,7 @@ class TestLayerCrs:
         layer = QgsVectorLayer("Point?crs=", "without_crs", "memory")
         assert not layer.dataProvider().crs().isValid()
         layer.setCrs(QgsCoordinateReferenceSystem("EPSG:2056"))
-        assert Exporter.create_qsl_crs_from_qgs_layer(layer).auth_id == "EPSG:2056"
+        assert Exporter.create_crs_from_qgs_layer(layer).auth_id == "EPSG:2056"
 
 
 class TestLayerTree:

@@ -8,15 +8,15 @@ from base64 import urlsafe_b64encode
 import pytest
 from PIL import Image
 
-from qgis_server_light.interface.common import Style
-from qgis_server_light.interface.exporter.extract import GdalSource, OgrSource
-from qgis_server_light.interface.job.common.input import QslJobLayer
-from qgis_server_light.interface.job.legend.input import (
-    QslJobInfoLegend,
-    QslJobParameterLegend,
+from flytower.interface.common import Style
+from flytower.interface.exporter.extract import GdalSource, OgrSource
+from flytower.interface.job.common.input import JobLayer
+from flytower.interface.job.legend.input import (
+    JobInfoLegend,
+    JobParameterLegend,
 )
-from qgis_server_light.worker.runner.common import JobContext
-from qgis_server_light.worker.runner.legend import GetLegendRunner
+from flytower.worker.runner.common import JobContext
+from flytower.worker.runner.legend import GetLegendRunner
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def default_style():
 
 @pytest.fixture
 def placenames_layer(default_style):
-    yield QslJobLayer(
+    yield JobLayer(
         id=str(uuid.uuid4()),
         name="test-local-gpkg",
         source=json.dumps(
@@ -45,7 +45,7 @@ def placenames_layer(default_style):
 
 @pytest.fixture
 def geotiff_layer(default_style):
-    yield QslJobLayer(
+    yield JobLayer(
         id=str(uuid.uuid4()),
         name="test-local-geotiff",
         source=json.dumps(GdalSource(path="bui20220630.tif").to_qgis_decoded_uri),
@@ -61,10 +61,10 @@ class TestGetLegendRunnerIntegration:
     def test_json_legend_lists_the_requested_layers(
         self, qgis_app, data_path, placenames_layer, geotiff_layer, legend_format
     ):
-        job_info = QslJobInfoLegend(
+        job_info = JobInfoLegend(
             id=str(uuid.uuid4()),
-            type=QslJobInfoLegend.__name__,
-            job=QslJobParameterLegend(
+            type=JobInfoLegend.__name__,
+            job=JobParameterLegend(
                 layers=[placenames_layer, geotiff_layer],
                 format=legend_format,
             ),
@@ -99,10 +99,10 @@ class TestGetLegendRunnerIntegration:
     def test_json_legend_shows_layer_title_only_when_requested(
         self, qgis_app, data_path, geotiff_layer, layer_title, expected_title
     ):
-        job_info = QslJobInfoLegend(
+        job_info = JobInfoLegend(
             id=str(uuid.uuid4()),
-            type=QslJobInfoLegend.__name__,
-            job=QslJobParameterLegend(
+            type=JobInfoLegend.__name__,
+            job=JobParameterLegend(
                 layers=[geotiff_layer],
                 format="application/json",
                 layer_title=layer_title,
@@ -130,10 +130,10 @@ class TestGetLegendRunnerIntegration:
         expected_content_type,
         expected_image_format,
     ):
-        job_info = QslJobInfoLegend(
+        job_info = JobInfoLegend(
             id=str(uuid.uuid4()),
-            type=QslJobInfoLegend.__name__,
-            job=QslJobParameterLegend(
+            type=JobInfoLegend.__name__,
+            job=JobParameterLegend(
                 layers=[placenames_layer],
                 format=legend_format,
                 width=200,
@@ -150,10 +150,10 @@ class TestGetLegendRunnerIntegration:
         assert image.width == 200
 
     def test_unknown_format_is_refused(self, qgis_app, data_path, placenames_layer):
-        job_info = QslJobInfoLegend(
+        job_info = JobInfoLegend(
             id=str(uuid.uuid4()),
-            type=QslJobInfoLegend.__name__,
-            job=QslJobParameterLegend(layers=[placenames_layer], format="image/gif"),
+            type=JobInfoLegend.__name__,
+            job=JobParameterLegend(layers=[placenames_layer], format="image/gif"),
         )
         runner = GetLegendRunner(qgis_app, JobContext(base_path=data_path), job_info)
 

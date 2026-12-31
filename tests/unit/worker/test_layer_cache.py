@@ -1,7 +1,7 @@
 import pytest
 
-from qgis_server_light.worker import layer_cache as layer_cache_module
-from qgis_server_light.worker.layer_cache import LayerCache
+from flytower.worker import layer_cache as layer_cache_module
+from flytower.worker.layer_cache import LayerCache
 
 
 class Clock:
