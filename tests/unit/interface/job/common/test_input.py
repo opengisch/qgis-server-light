@@ -1,44 +1,44 @@
 import pytest
 
-from qgis_server_light.interface.common import BaseInterface, Style
-from qgis_server_light.interface.job.common.input import (
+from flytower.interface.common import BaseInterface, Style
+from flytower.interface.job.common.input import (
     AbstractFilter,
     ExecutionMode,
+    JobInfoParameter,
+    JobLayer,
+    JobParameter,
+    JobParameterMapRelated,
     OgcFilter110,
     OgcFilterFES20,
-    QslJobInfoParameter,
-    QslJobLayer,
-    QslJobParameter,
-    QslJobParameterMapRelated,
 )
 from tests.base.dataclass_test import DataclassTest
 
 
-class TestQslJobInfoParameter(DataclassTest):
+class TestJobInfoParameter(DataclassTest):
     field_defs = [
         ("id", str),
         ("type", str),
-        ("job", QslJobParameter),
+        ("job", JobParameter),
         ("execution_mode", ExecutionMode),
     ]
     field_defaults = [
         ("execution_mode", ExecutionMode.SYNC),
     ]
 
-    dataclass_to_test = QslJobInfoParameter
+    dataclass_to_test = JobInfoParameter
 
     def test_instantiation(
         self,
     ):
-        QslJobInfoParameter.__abstractmethods__ = set()
-        instance = QslJobInfoParameter(
+        JobInfoParameter.__abstractmethods__ = set()
+        instance = JobInfoParameter(
             id="abc",
-            type=QslJobInfoParameter.__name__,
-            job=QslJobParameter(),
+            type=JobInfoParameter.__name__,
+            job=JobParameter(),
         )
         assert instance.id == "abc"
-        assert instance.type == "QslJobInfoParameter"
-        assert isinstance(instance.job, QslJobParameter)
+        assert instance.type == "JobInfoParameter"
+        assert isinstance(instance.job, JobParameter)
 
     @pytest.mark.parametrize(
         "execution_mode,expected",
@@ -48,25 +48,25 @@ class TestQslJobInfoParameter(DataclassTest):
         ],
     )
     def test_channel_name(self, execution_mode, expected):
-        QslJobInfoParameter.__abstractmethods__ = set()
-        instance = QslJobInfoParameter(
+        JobInfoParameter.__abstractmethods__ = set()
+        instance = JobInfoParameter(
             id="abc",
-            type=QslJobInfoParameter.__name__,
-            job=QslJobParameter(),
+            type=JobInfoParameter.__name__,
+            job=JobParameter(),
             execution_mode=execution_mode,
         )
         assert instance.channel_name == expected
 
 
-class TestQslJobParameterMapRelated(DataclassTest):
+class TestJobParameterMapRelated(DataclassTest):
     field_defs = [
         ("svg_paths", list[str]),
     ]
     field_default_factories = [("svg_paths", list)]
-    dataclass_to_test = QslJobParameterMapRelated
+    dataclass_to_test = JobParameterMapRelated
 
     def test_instantiation(self):
-        job_param = QslJobParameterMapRelated(svg_paths=["test/tests/test"])
+        job_param = JobParameterMapRelated(svg_paths=["test/tests/test"])
         assert job_param.svg_paths == ["test/tests/test"]
 
 
@@ -98,7 +98,7 @@ class TestOgcFilterFES20:
         assert issubclass(OgcFilterFES20, AbstractFilter)
 
 
-class TestQslJobLayer(DataclassTest):
+class TestJobLayer(DataclassTest):
     field_defs = [
         ("id", str),
         ("name", str),
@@ -110,10 +110,10 @@ class TestQslJobLayer(DataclassTest):
         ("filter", OgcFilter110 | OgcFilterFES20 | None),
     ]
     field_defaults = [("style", None), ("filter", None)]
-    dataclass_to_test = QslJobLayer
+    dataclass_to_test = JobLayer
 
     def test_instantiation(self):
-        job_layer = QslJobLayer(
+        job_layer = JobLayer(
             id="abcd",
             name="test",
             source="sourcestring",
@@ -133,10 +133,10 @@ class TestQslJobLayer(DataclassTest):
         assert isinstance(job_layer.filter, OgcFilter110)
 
     def test_super(self):
-        assert issubclass(QslJobLayer, BaseInterface)
+        assert issubclass(JobLayer, BaseInterface)
 
     def test_configured_redacted_fields(self):
-        job_layer = QslJobLayer(
+        job_layer = JobLayer(
             id="abcd",
             name="test",
             source="sourcestring",

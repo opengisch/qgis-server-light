@@ -1,5 +1,5 @@
 {
-  "name": "QSL Devcontainer",
+  "name": "Flytower Devcontainer",
   "dockerComposeFile": [
     "../compose.yml",
     "../compose.dev.yml"
@@ -10,7 +10,7 @@
   "remoteUser": "appuser",
   "containerEnv": {
     "DEV_AUTOSTART": "0",
-    "QSL_LOG_LEVEL": "debug"
+    "FLYTOWER_LOG_LEVEL": "debug"
   },
   "mounts": [
     {

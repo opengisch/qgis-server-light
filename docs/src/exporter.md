@@ -1,3 +1,3 @@
-::: qgis_server_light.exporter
+::: flytower.exporter
     options:
       show_submodules: true

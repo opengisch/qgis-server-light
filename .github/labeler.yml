@@ -1,7 +1,7 @@
 interface-change:
   - changed-files:
-      - any-glob-to-any-file: src/qgis_server_light/interface/**
+      - any-glob-to-any-file: src/flytower/interface/**
 
 dispatcher-change:
   - changed-files:
-      - any-glob-to-any-file: src/qgis_server_light/dispatcher/**
+      - any-glob-to-any-file: src/flytower/dispatcher/**

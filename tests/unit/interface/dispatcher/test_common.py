@@ -1,7 +1,7 @@
 import pytest
 
-from qgis_server_light.interface.dispatcher.common import JobState, Status
-from qgis_server_light.interface.job.common.output import JobResult
+from flytower.interface.dispatcher.common import JobState, Status
+from flytower.interface.job.common.output import JobResult
 from tests.base.dataclass_test import DataclassTest
 from tests.base.enum_test import EnumTest
 

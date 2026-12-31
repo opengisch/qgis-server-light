@@ -2,14 +2,14 @@ import uuid
 
 from qgis.core import QgsProcessingFeedback
 
-from qgis_server_light.interface.job.process.input import (
+from flytower.interface.job.process.input import (
     ExecuteInput,
-    QslJobInfoExecuteProcess,
-    QslJobParameterExecuteProcess,
+    JobInfoExecuteProcess,
+    JobParameterExecuteProcess,
 )
-from qgis_server_light.worker.engine import Engine, EngineContext
-from qgis_server_light.worker.layer_cache import LayerCache
-from qgis_server_light.worker.runner.process import ProcessRunner
+from flytower.worker.engine import Engine, EngineContext
+from flytower.worker.layer_cache import LayerCache
+from flytower.worker.runner.process import ProcessRunner
 
 
 class EngineWithSharedQgis(Engine):
@@ -41,7 +41,7 @@ class TestEngineBoot:
         EngineWithSharedQgis(
             qgis_app,
             EngineContext(base_path=data_path),
-            ["qgis_server_light.worker.runner.process.ProcessRunner"],
+            ["flytower.worker.runner.process.ProcessRunner"],
         )
 
         # the process runner was prepared once, with the application of the engine
@@ -60,12 +60,12 @@ class TestEngineProcess:
                 process_output_dir=tmp_path,
             ),
             # a process-worker boots with the process runner only
-            ["qgis_server_light.worker.runner.process.ProcessRunner"],
+            ["flytower.worker.runner.process.ProcessRunner"],
         )
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=str(uuid.uuid4()),
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:exportlayersinformation",
                 inputs=[
                     ExecuteInput("LAYERS", [placenames_layer, geotiff_layer]),

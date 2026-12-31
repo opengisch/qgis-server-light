@@ -1,6 +1,6 @@
 import math
 
-from qgis_server_light.interface.worker.info import (
+from flytower.interface.worker.info import (
     EngineInfo,
     QgisInfo,
     Status,

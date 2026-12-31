@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from qgis_server_light.exporter import api
-from qgis_server_light.exporter.api import (
+from flytower.exporter import api
+from flytower.exporter.api import (
     assemble_output_file_path,
     assemble_project_base_path,
 )

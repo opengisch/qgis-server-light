@@ -1,21 +1,21 @@
-from qgis_server_light.interface.common import BaseInterface, Crs
-from qgis_server_light.interface.job.common.input import (
+from flytower.interface.common import BaseInterface, Crs
+from flytower.interface.job.common.input import (
+    JobInfoParameter,
+    JobLayer,
+    JobParameter,
     OgcFilterFES20,
-    QslJobInfoParameter,
-    QslJobLayer,
-    QslJobParameter,
 )
-from qgis_server_light.interface.job.feature.input import (
+from flytower.interface.job.feature.input import (
     FeatureQuery,
-    QslJobInfoFeature,
-    QslJobParameterFeature,
+    JobInfoFeature,
+    JobParameterFeature,
 )
 from tests.base.dataclass_test import DataclassTest
 
 
 class TestFeatureQuery(DataclassTest):
     field_defs = [
-        ("layers", list[QslJobLayer]),
+        ("layers", list[JobLayer]),
         ("aliases", list[str]),
         ("filter", OgcFilterFES20),
         ("crs", Crs | None),
@@ -32,7 +32,7 @@ class TestFeatureQuery(DataclassTest):
     def test_instantiation(self):
         feature_query = FeatureQuery(
             layers=[
-                QslJobLayer(
+                JobLayer(
                     id="adkjfoiewjd",
                     name="test",
                     source="x.y.z",
@@ -45,7 +45,7 @@ class TestFeatureQuery(DataclassTest):
             filter=OgcFilterFES20(definition="djfiewjföljdafjaie"),
         )
         assert isinstance(feature_query.layers, list)
-        assert isinstance(feature_query.layers[0], QslJobLayer)
+        assert isinstance(feature_query.layers[0], JobLayer)
         assert isinstance(feature_query.aliases, list)
         assert isinstance(feature_query.aliases[0], str)
         assert isinstance(feature_query.filter, OgcFilterFES20)
@@ -54,21 +54,21 @@ class TestFeatureQuery(DataclassTest):
         assert issubclass(FeatureQuery, BaseInterface)
 
 
-class TestQslJobParameterFeature(DataclassTest):
+class TestJobParameterFeature(DataclassTest):
     field_defs = [
         ("queries", list[FeatureQuery]),
         ("start_index", int),
         ("count", int | None),
     ]
     field_defaults = [("start_index", 0), ("count", None)]
-    dataclass_to_test = QslJobParameterFeature
+    dataclass_to_test = JobParameterFeature
 
     def test_instantiation(self):
-        job_param = QslJobParameterFeature(
+        job_param = JobParameterFeature(
             queries=[
                 FeatureQuery(
                     layers=[
-                        QslJobLayer(
+                        JobLayer(
                             id="adkjfoiewjd",
                             name="test",
                             source="x.y.z",
@@ -88,24 +88,24 @@ class TestQslJobParameterFeature(DataclassTest):
         assert job_param.count is None
 
     def test_super(self):
-        assert issubclass(QslJobParameterFeature, QslJobParameter)
+        assert issubclass(JobParameterFeature, JobParameter)
 
 
-class TestQslJobInfoRender(DataclassTest):
+class TestJobInfoFeature(DataclassTest):
     field_defs = [
-        ("job", QslJobParameterFeature),
+        ("job", JobParameterFeature),
     ]
-    dataclass_to_test = QslJobInfoFeature
+    dataclass_to_test = JobInfoFeature
 
     def test_instantiation(self):
-        job_info = QslJobInfoFeature(
+        job_info = JobInfoFeature(
             id="lsadjlajs",
-            type=QslJobInfoFeature.__name__,
-            job=QslJobParameterFeature(
+            type=JobInfoFeature.__name__,
+            job=JobParameterFeature(
                 queries=[
                     FeatureQuery(
                         layers=[
-                            QslJobLayer(
+                            JobLayer(
                                 id="adkjfoiewjd",
                                 name="test",
                                 source="x.y.z",
@@ -120,7 +120,7 @@ class TestQslJobInfoRender(DataclassTest):
                 ]
             ),
         )
-        assert isinstance(job_info.job, QslJobParameterFeature)
+        assert isinstance(job_info.job, JobParameterFeature)
 
     def test_super(self):
-        assert issubclass(QslJobInfoFeature, QslJobInfoParameter)
+        assert issubclass(JobInfoFeature, JobInfoParameter)

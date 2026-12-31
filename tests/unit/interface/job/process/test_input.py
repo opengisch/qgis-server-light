@@ -2,17 +2,17 @@ import pytest
 from xsdata.formats.dataclass.parsers import JsonParser
 from xsdata.formats.dataclass.serializers import JsonSerializer
 
-from qgis_server_light.interface.job.common.input import (
-    QslJobInfoParameter,
-    QslJobLayer,
-    QslJobParameter,
+from flytower.interface.job.common.input import (
+    JobInfoParameter,
+    JobLayer,
+    JobParameter,
 )
-from qgis_server_light.interface.job.process.input import (
+from flytower.interface.job.process.input import (
     ExecuteInput,
     ExecuteOutput,
     Format,
-    QslJobInfoExecuteProcess,
-    QslJobParameterExecuteProcess,
+    JobInfoExecuteProcess,
+    JobParameterExecuteProcess,
 )
 from tests.base.dataclass_test import DataclassTest
 
@@ -20,7 +20,7 @@ from tests.base.dataclass_test import DataclassTest
 class TestExecuteInput(DataclassTest):
     field_defs = [
         ("id", str),
-        ("value", list[QslJobLayer | str | int | float | bool]),
+        ("value", list[JobLayer | str | int | float | bool]),
     ]
     field_default_factories = [
         ("value", list),
@@ -63,7 +63,7 @@ class TestExecuteOutput(DataclassTest):
         assert execute_output.format.media_type == "application/geo+json"
 
 
-class TestQslJobParameterExecuteProcess(DataclassTest):
+class TestJobParameterExecuteProcess(DataclassTest):
     field_defs = [
         ("process_id", str),
         ("inputs", list[ExecuteInput]),
@@ -73,47 +73,47 @@ class TestQslJobParameterExecuteProcess(DataclassTest):
         ("inputs", list),
         ("outputs", list),
     ]
-    dataclass_to_test = QslJobParameterExecuteProcess
+    dataclass_to_test = JobParameterExecuteProcess
 
     def test_super(self):
-        assert issubclass(QslJobParameterExecuteProcess, QslJobParameter)
+        assert issubclass(JobParameterExecuteProcess, JobParameter)
 
     def test_instantiation(self):
-        job_parameter = QslJobParameterExecuteProcess(process_id="native:centroids")
+        job_parameter = JobParameterExecuteProcess(process_id="native:centroids")
         assert job_parameter.process_id == "native:centroids"
         assert job_parameter.inputs == []
         assert job_parameter.outputs == []
 
 
-class TestQslJobInfoExecuteProcess(DataclassTest):
+class TestJobInfoExecuteProcess(DataclassTest):
     field_defs = [
-        ("job", QslJobParameterExecuteProcess),
+        ("job", JobParameterExecuteProcess),
     ]
-    dataclass_to_test = QslJobInfoExecuteProcess
+    dataclass_to_test = JobInfoExecuteProcess
 
     def test_super(self):
-        assert issubclass(QslJobInfoExecuteProcess, QslJobInfoParameter)
+        assert issubclass(JobInfoExecuteProcess, JobInfoParameter)
 
     @pytest.mark.parametrize(
         "job_info",
         [
             # a process without any input
-            QslJobInfoExecuteProcess(
+            JobInfoExecuteProcess(
                 id="my_cool_id",
-                type="QslJobInfoExecuteProcess",
-                job=QslJobParameterExecuteProcess(process_id="native:centroids"),
+                type="JobInfoExecuteProcess",
+                job=JobParameterExecuteProcess(process_id="native:centroids"),
             ),
             # one layer and a literal of each type, the output in a chosen format
-            QslJobInfoExecuteProcess(
+            JobInfoExecuteProcess(
                 id="my_cool_id",
-                type="QslJobInfoExecuteProcess",
-                job=QslJobParameterExecuteProcess(
+                type="JobInfoExecuteProcess",
+                job=JobParameterExecuteProcess(
                     process_id="native:buffer",
                     inputs=[
                         ExecuteInput(
                             "INPUT",
                             [
-                                QslJobLayer(
+                                JobLayer(
                                     id="placenames",
                                     name="placenames",
                                     source='{"path": "placenames.gpkg"}',
@@ -132,16 +132,16 @@ class TestQslJobInfoExecuteProcess(DataclassTest):
                 ),
             ),
             # several layers of different kinds in one input taking multiple layers
-            QslJobInfoExecuteProcess(
+            JobInfoExecuteProcess(
                 id="my_cool_id",
-                type="QslJobInfoExecuteProcess",
-                job=QslJobParameterExecuteProcess(
+                type="JobInfoExecuteProcess",
+                job=JobParameterExecuteProcess(
                     process_id="native:exportlayersinformation",
                     inputs=[
                         ExecuteInput(
                             "LAYERS",
                             [
-                                QslJobLayer(
+                                JobLayer(
                                     id="placenames",
                                     name="placenames",
                                     source='{"path": "placenames.gpkg"}',
@@ -149,7 +149,7 @@ class TestQslJobInfoExecuteProcess(DataclassTest):
                                     folder_name="data",
                                     driver="ogr",
                                 ),
-                                QslJobLayer(
+                                JobLayer(
                                     id="buildings",
                                     name="buildings",
                                     source='{"path": "bui20220630.tif"}',
@@ -168,4 +168,4 @@ class TestQslJobInfoExecuteProcess(DataclassTest):
         # the dispatcher writes the job info as JSON into redis, the worker has to get
         # back exactly what was sent, layers and literals keep their type
         job_info_json = JsonSerializer().render(job_info)
-        assert JsonParser().from_string(job_info_json, QslJobInfoExecuteProcess) == job_info
+        assert JsonParser().from_string(job_info_json, JobInfoExecuteProcess) == job_info

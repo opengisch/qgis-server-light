@@ -5,28 +5,28 @@ import pytest
 from qgis.core import QgsProcessingFeedback
 from xsdata.formats.dataclass.parsers import JsonParser
 
-from qgis_server_light.interface.job.common.output import JobResult
-from qgis_server_light.interface.job.process.input import (
+from flytower.interface.job.common.output import JobResult
+from flytower.interface.job.process.input import (
     ExecuteInput,
-    QslJobInfoExecuteProcess,
-    QslJobParameterExecuteProcess,
+    JobInfoExecuteProcess,
+    JobParameterExecuteProcess,
 )
-from qgis_server_light.interface.job.process.output import (
+from flytower.interface.job.process.output import (
     ProcessResult,
     Reference,
     ResultOutput,
 )
-from qgis_server_light.worker.runner.common import JobContext
-from qgis_server_light.worker.runner.process import ProcessRunner
+from flytower.worker.runner.common import JobContext
+from flytower.worker.runner.process import ProcessRunner
 
 
 class TestProcessRunnerIntegration:
     def test_execute_buffer(self, process_qgis_app, data_path, placenames_layer):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:buffer",
                 inputs=[
                     ExecuteInput("INPUT", [placenames_layer]),
@@ -53,9 +53,7 @@ class TestProcessRunnerIntegration:
         result = runner.run()
         assert isinstance(result, JobResult)
         assert result.id == job_id
-        assert result.content_type == (
-            "application/qgis-server-light.interface.job.process.ProcessResult"
-        )
+        assert result.content_type == ("application/flytower.interface.job.process.ProcessResult")
         process_result = JsonParser().from_bytes(result.data, ProcessResult)
         assert (
             ResultOutput(
@@ -67,10 +65,10 @@ class TestProcessRunnerIntegration:
 
     def test_execute_centroids(self, process_qgis_app, data_path, placenames_layer):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[
                     ExecuteInput("INPUT", [placenames_layer]),
@@ -91,9 +89,7 @@ class TestProcessRunnerIntegration:
         result = runner.run()
         assert isinstance(result, JobResult)
         assert result.id == job_id
-        assert result.content_type == (
-            "application/qgis-server-light.interface.job.process.ProcessResult"
-        )
+        assert result.content_type == ("application/flytower.interface.job.process.ProcessResult")
         process_result = JsonParser().from_bytes(result.data, ProcessResult)
         assert (
             ResultOutput(
@@ -104,10 +100,10 @@ class TestProcessRunnerIntegration:
         )
 
     def test_execute_unknown_algorithm(self, process_qgis_app, data_path):
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=str(uuid.uuid4()),
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:does_not_exist",
                 inputs=[],
             ),
@@ -128,10 +124,10 @@ class TestProcessRunnerIntegration:
 
     def test_execute_failing_algorithm(self, process_qgis_app, data_path):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[
                     ExecuteInput("INPUT", [f"{data_path}/does_not_exist.gpkg"]),
@@ -153,10 +149,10 @@ class TestProcessRunnerIntegration:
             runner.run()
 
     def test_execute_algorithm_not_served(self, process_qgis_app, data_path):
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=str(uuid.uuid4()),
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[],
             ),
@@ -172,10 +168,10 @@ class TestProcessRunnerIntegration:
             runner.run()
 
     def test_execute_without_process_output_dir(self, process_qgis_app, data_path):
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=str(uuid.uuid4()),
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[],
             ),
@@ -194,10 +190,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[
                     ExecuteInput("INPUT", [placenames_layer]),
@@ -222,10 +218,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:basicstatisticsforfields",
                 inputs=[
                     ExecuteInput("INPUT_LAYER", [placenames_layer]),
@@ -260,10 +256,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[
                     ExecuteInput("INPUT", [placenames_layer]),
@@ -299,10 +295,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, process_id
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id=process_id,
                 inputs=[],
             ),
@@ -324,10 +320,10 @@ class TestProcessRunnerIntegration:
 
     def test_execute_failing_algorithm_removes_job_dir(self, process_qgis_app, data_path, tmp_path):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[
                     ExecuteInput("INPUT", [f"{data_path}/does_not_exist.gpkg"]),
@@ -353,10 +349,10 @@ class TestProcessRunnerIntegration:
         job_id = str(uuid.uuid4())
         (tmp_path / job_id).mkdir()
         (tmp_path / job_id / "OUTPUT.gpkg").write_text("result of an earlier job")
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[
                     ExecuteInput("INPUT", [f"{data_path}/does_not_exist.gpkg"]),
@@ -381,10 +377,10 @@ class TestProcessRunnerIntegration:
     def test_execute_multiple_layers(self, process_qgis_app, data_path, tmp_path, placenames_layer):
         job_id = str(uuid.uuid4())
         # the placenames twice as the values of the one input taking multiple layers
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:mergevectorlayers",
                 inputs=[
                     ExecuteInput("LAYERS", [placenames_layer, placenames_layer]),
@@ -412,10 +408,10 @@ class TestProcessRunnerIntegration:
     ):
         job_id = str(uuid.uuid4())
         # the input is a map layer, it takes a raster as well as a vector layer
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:polygonfromlayerextent",
                 inputs=[
                     ExecuteInput("INPUT", [geotiff_layer]),
@@ -443,10 +439,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer, geotiff_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:exportlayersinformation",
                 inputs=[
                     ExecuteInput("LAYERS", [placenames_layer, geotiff_layer]),
@@ -482,10 +478,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer, distance
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:buffer",
                 inputs=[
                     ExecuteInput("INPUT", [placenames_layer]),
@@ -513,10 +509,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[
                     ExecuteInput("INPUT", [placenames_layer]),
@@ -539,10 +535,10 @@ class TestProcessRunnerIntegration:
         assert (tmp_path / job_id / "OUTPUT.geojson").is_file()
 
     def test_execute_algorithm_requiring_project(self, process_qgis_app, data_path, tmp_path):
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=str(uuid.uuid4()),
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:atlaslayouttopdf",
                 inputs=[],
             ),
@@ -565,10 +561,10 @@ class TestProcessRunnerIntegration:
     def test_execute_reports_progress(
         self, process_qgis_app, data_path, tmp_path, placenames_layer, geotiff_layer
     ):
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=str(uuid.uuid4()),
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:exportlayersinformation",
                 inputs=[
                     ExecuteInput("LAYERS", [placenames_layer, geotiff_layer]),
@@ -600,10 +596,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[ExecuteInput("INPUT", [placenames_layer])],
             ),
@@ -633,10 +629,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[ExecuteInput("INPUT", [placenames_layer])],
             ),
@@ -672,10 +668,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, placenames_layer, process_max_features
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:centroids",
                 inputs=[ExecuteInput("INPUT", [placenames_layer])],
             ),
@@ -700,10 +696,10 @@ class TestProcessRunnerIntegration:
         self, process_qgis_app, data_path, tmp_path, geotiff_layer
     ):
         job_id = str(uuid.uuid4())
-        job_info = QslJobInfoExecuteProcess(
+        job_info = JobInfoExecuteProcess(
             id=job_id,
-            type=QslJobInfoExecuteProcess.__name__,
-            job=QslJobParameterExecuteProcess(
+            type=JobInfoExecuteProcess.__name__,
+            job=JobParameterExecuteProcess(
                 process_id="native:polygonfromlayerextent",
                 inputs=[ExecuteInput("INPUT", [geotiff_layer])],
             ),

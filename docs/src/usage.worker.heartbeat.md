@@ -29,7 +29,7 @@ can use this to check whether jobs can be served at all, for example in a health
   `workers`.
 
 The key and field names are defined in `RedisProtocol`
-(`qgis_server_light.interface.dispatcher.protocol`), so
+(`flytower.interface.dispatcher.protocol`), so
 nobody needs to repeat them.
 
 ### Asking the dispatcher
@@ -37,9 +37,9 @@ nobody needs to repeat them.
 The dispatcher reads this for you, no redis knowledge is needed on the consuming side:
 
 ```python
-from qgis_server_light.dispatcher.redis_asio import RedisQueue
+from flytower.dispatcher.redis_asio import RedisQueue
 
-queue = RedisQueue.create("redis://qsl-redis:6379")
+queue = RedisQueue.create("redis://flytower-redis:6379")
 
 # True if redis answered, redis exceptions are logged and not raised
 reachable = await queue.is_reachable()
@@ -54,7 +54,7 @@ for worker in await queue.registered_workers():
     print(worker.id, worker.last_seen, worker.info.status)
 ```
 
-Both return `Worker` dataclasses (`qgis_server_light.interface.dispatcher.common`) sorted
+Both return `Worker` dataclasses (`flytower.interface.dispatcher.common`) sorted
 by id. Next to the id and `last_seen`, each one carries the engine info of its last
 heartbeat (status, QGIS version, start time).
 

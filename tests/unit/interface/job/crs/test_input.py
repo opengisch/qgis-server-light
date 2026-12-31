@@ -1,38 +1,38 @@
-from qgis_server_light.interface.job.common.input import (
-    QslJobInfoParameter,
-    QslJobParameter,
+from flytower.interface.job.common.input import (
+    JobInfoParameter,
+    JobParameter,
 )
-from qgis_server_light.interface.job.crs.input import QslJobInfoCrs, QslJobParameterCrs
+from flytower.interface.job.crs.input import JobInfoCrs, JobParameterCrs
 from tests.base.dataclass_test import DataclassTest
 
 
-class TestQslJobParameterCrs(DataclassTest):
+class TestJobParameterCrs(DataclassTest):
     field_defs = [
         ("identifiers", list[str]),
     ]
-    dataclass_to_test = QslJobParameterCrs
+    dataclass_to_test = JobParameterCrs
 
     def test_instantiation(self):
-        job_param = QslJobParameterCrs(identifiers=["EPSG:4326", "urn:ogc:def:crs:EPSG::2056"])
+        job_param = JobParameterCrs(identifiers=["EPSG:4326", "urn:ogc:def:crs:EPSG::2056"])
         assert job_param.identifiers == ["EPSG:4326", "urn:ogc:def:crs:EPSG::2056"]
 
     def test_super(self):
-        assert issubclass(QslJobParameterCrs, QslJobParameter)
+        assert issubclass(JobParameterCrs, JobParameter)
 
 
-class TestQslJobInfoCrs(DataclassTest):
+class TestJobInfoCrs(DataclassTest):
     field_defs = [
-        ("job", QslJobParameterCrs),
+        ("job", JobParameterCrs),
     ]
-    dataclass_to_test = QslJobInfoCrs
+    dataclass_to_test = JobInfoCrs
 
     def test_instantiation(self):
-        job_info = QslJobInfoCrs(
+        job_info = JobInfoCrs(
             id="lsadjlajs",
-            type=QslJobInfoCrs.__name__,
-            job=QslJobParameterCrs(identifiers=["EPSG:4326"]),
+            type=JobInfoCrs.__name__,
+            job=JobParameterCrs(identifiers=["EPSG:4326"]),
         )
-        assert isinstance(job_info.job, QslJobParameterCrs)
+        assert isinstance(job_info.job, JobParameterCrs)
 
     def test_super(self):
-        assert issubclass(QslJobInfoCrs, QslJobInfoParameter)
+        assert issubclass(JobInfoCrs, JobInfoParameter)

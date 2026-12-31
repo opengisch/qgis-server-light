@@ -5,7 +5,7 @@ FROM ghcr.io/opengisch/qgis-slim:$QGIS_VERSION AS base
 
 LABEL org.opencontainers.image.authors="OPENGIS.ch <info@opengis.ch>"
 LABEL org.opencontainers.image.vendor="opengis.ch"
-LABEL org.opencontainers.image.title="QGIS-Server-Light Base Image"
+LABEL org.opencontainers.image.title="Flytower Base Image"
 
 # qgis-slim image has a non root user set up, we need to switch first to root
 USER 0
@@ -159,7 +159,7 @@ RUN uv sync --frozen --no-dev --no-editable --group exporter
 #########################
 FROM base AS exporter
 
-ENV QSL_EXPORTER_LOG_LEVEL=info
+ENV FLYTOWER_EXPORTER_LOG_LEVEL=info
 
 WORKDIR /io/data
 WORKDIR /io/svg
@@ -179,7 +179,7 @@ USER 1001
 #########################
 FROM base AS worker
 
-ENV QSL_LOG_LEVEL=info
+ENV FLYTOWER_LOG_LEVEL=info
 
 WORKDIR /io/data
 WORKDIR /io/svg

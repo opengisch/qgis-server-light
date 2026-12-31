@@ -5,29 +5,29 @@ import pytest
 from qgis.core import QgsGeometry
 from xsdata.formats.dataclass.parsers import JsonParser
 
-from qgis_server_light.interface.common import Crs
-from qgis_server_light.interface.exporter.extract import OgrSource
-from qgis_server_light.interface.job.common.input import OgcFilterFES20, QslJobLayer
-from qgis_server_light.interface.job.common.output import JobResult
-from qgis_server_light.interface.job.feature.input import (
+from flytower.interface.common import Crs
+from flytower.interface.exporter.extract import OgrSource
+from flytower.interface.job.common.input import JobLayer, OgcFilterFES20
+from flytower.interface.job.common.output import JobResult
+from flytower.interface.job.feature.input import (
     FeatureQuery,
-    QslJobInfoFeature,
-    QslJobParameterFeature,
+    JobInfoFeature,
+    JobParameterFeature,
 )
-from qgis_server_light.interface.job.feature.output import (
+from flytower.interface.job.feature.output import (
     Feature,
     FeatureCollection,
     QueryCollection,
 )
-from qgis_server_light.worker.runner.common import JobContext
-from qgis_server_light.worker.runner.feature import GetFeatureRunner
+from flytower.worker.runner.common import JobContext
+from flytower.worker.runner.feature import GetFeatureRunner
 
 
 class TestFeatureRunnerIntegration:
     @pytest.mark.parametrize(
         "job_layer",
         [
-            QslJobLayer(
+            JobLayer(
                 id=str(uuid.uuid4()),
                 name="test-local-gpkg",
                 source=json.dumps(
@@ -40,10 +40,10 @@ class TestFeatureRunnerIntegration:
         ],
     )
     def test_features_from_local_source(self, qgis_app, data_path, job_layer):
-        job_info = QslJobInfoFeature(
+        job_info = JobInfoFeature(
             id=str(uuid.uuid4()),
-            type=QslJobInfoFeature.__name__,
-            job=QslJobParameterFeature(
+            type=JobInfoFeature.__name__,
+            job=JobParameterFeature(
                 queries=[FeatureQuery(layers=[job_layer])],
             ),
         )
@@ -81,7 +81,7 @@ class TestFeatureRunnerIntegration:
         ids=["auth_id", "ogc_urn", "ogc_uri"],
     )
     def test_features_transformed_to_query_crs(self, qgis_app, data_path, crs):
-        job_layer = QslJobLayer(
+        job_layer = JobLayer(
             id=str(uuid.uuid4()),
             name="test-local-gpkg",
             source=json.dumps(
@@ -91,10 +91,10 @@ class TestFeatureRunnerIntegration:
             folder_name="data",
             driver="ogr",
         )
-        job_info = QslJobInfoFeature(
+        job_info = JobInfoFeature(
             id=str(uuid.uuid4()),
-            type=QslJobInfoFeature.__name__,
-            job=QslJobParameterFeature(
+            type=JobInfoFeature.__name__,
+            job=JobParameterFeature(
                 queries=[FeatureQuery(layers=[job_layer], crs=crs)],
             ),
         )
@@ -110,7 +110,7 @@ class TestFeatureRunnerIntegration:
         assert 45 < point.y() < 48
 
     def test_features_invalid_query_crs(self, qgis_app, data_path):
-        job_layer = QslJobLayer(
+        job_layer = JobLayer(
             id=str(uuid.uuid4()),
             name="test-local-gpkg",
             source=json.dumps(
@@ -120,10 +120,10 @@ class TestFeatureRunnerIntegration:
             folder_name="data",
             driver="ogr",
         )
-        job_info = QslJobInfoFeature(
+        job_info = JobInfoFeature(
             id=str(uuid.uuid4()),
-            type=QslJobInfoFeature.__name__,
-            job=QslJobParameterFeature(
+            type=JobInfoFeature.__name__,
+            job=JobParameterFeature(
                 queries=[FeatureQuery(layers=[job_layer], crs=Crs(auth_id="EPSG:999999"))],
             ),
         )
@@ -141,7 +141,7 @@ class TestFeatureRunnerIntegration:
     def test_filter_geometry_in_other_crs_than_layer(
         self, qgis_app, data_path, srs_name, lower_corner, upper_corner
     ):
-        job_layer = QslJobLayer(
+        job_layer = JobLayer(
             id=str(uuid.uuid4()),
             name="test-local-gpkg",
             source=json.dumps(
@@ -162,10 +162,10 @@ class TestFeatureRunnerIntegration:
             f"<gml:upperCorner>{upper_corner}</gml:upperCorner>"
             "</gml:Envelope></BBOX></Filter>"
         )
-        job_info = QslJobInfoFeature(
+        job_info = JobInfoFeature(
             id=str(uuid.uuid4()),
-            type=QslJobInfoFeature.__name__,
-            job=QslJobParameterFeature(
+            type=JobInfoFeature.__name__,
+            job=JobParameterFeature(
                 queries=[
                     FeatureQuery(layers=[job_layer], filter=OgcFilterFES20(definition=definition))
                 ],

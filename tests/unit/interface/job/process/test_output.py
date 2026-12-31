@@ -2,8 +2,8 @@ import pytest
 from xsdata.formats.dataclass.parsers import JsonParser
 from xsdata.formats.dataclass.serializers import JsonSerializer
 
-from qgis_server_light.interface.common import BaseInterface
-from qgis_server_light.interface.job.process.output import (
+from flytower.interface.common import BaseInterface
+from flytower.interface.job.process.output import (
     ProcessResult,
     Reference,
     ResultOutput,

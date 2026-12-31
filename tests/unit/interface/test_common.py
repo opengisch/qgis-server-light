@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from qgis_server_light.interface.common import (
+from flytower.interface.common import (
     BaseInterface,
     BBox,
     Crs,

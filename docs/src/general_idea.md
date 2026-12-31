@@ -19,7 +19,7 @@ We can state, that we are perfectly able to implement this with QGIS-Server. How
 lacks several simple
 patterns of automatisation and scalability.
 
-QGIS-Server-Light tries to overcome this issues with the following main concepts:
+Flytower tries to overcome this issues with the following main concepts:
 
 - separate QGIS project from QGIS-Server runtime
 - isolate rendering into a minuscule python process

@@ -1,7 +1,7 @@
 from typing import Any
 
-from qgis_server_light.interface.common import BaseInterface
-from qgis_server_light.interface.job.common.output import JobResult
+from flytower.interface.common import BaseInterface
+from flytower.interface.job.common.output import JobResult
 from tests.base.dataclass_test import DataclassTest
 
 

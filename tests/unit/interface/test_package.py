@@ -9,7 +9,7 @@ def test_import_without_dependencies():
         "import sys\n"
         "sys.modules['redis'] = None\n"
         "sys.modules['xsdata'] = None\n"
-        "import qgis_server_light.interface as interface\n"
+        "import flytower.interface as interface\n"
         "for module in pkgutil.walk_packages(interface.__path__, f'{interface.__name__}.'):\n"
         "    __import__(module.name)\n"
     )

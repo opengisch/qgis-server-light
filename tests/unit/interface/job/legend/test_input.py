@@ -1,19 +1,19 @@
 import pytest
 
-from qgis_server_light.interface.job.common.input import (
-    QslJobInfoParameter,
-    QslJobLayer,
+from flytower.interface.job.common.input import (
+    JobInfoParameter,
+    JobLayer,
 )
-from qgis_server_light.interface.job.legend.input import (
-    QslJobInfoLegend,
-    QslJobParameterLegend,
+from flytower.interface.job.legend.input import (
+    JobInfoLegend,
+    JobParameterLegend,
 )
 from tests.base.dataclass_test import DataclassTest
 
 
-class TestQslJobParameterLegend(DataclassTest):
+class TestJobParameterLegend(DataclassTest):
     field_defs = [
-        ("layers", list[QslJobLayer]),
+        ("layers", list[JobLayer]),
         ("format", str),
         ("width", int | None),
         ("height", int | None),
@@ -29,12 +29,12 @@ class TestQslJobParameterLegend(DataclassTest):
         ("scale", None),
         ("layer_title", False),
     ]
-    dataclass_to_test = QslJobParameterLegend
+    dataclass_to_test = JobParameterLegend
 
     def test_instantiation(self):
-        job_param = QslJobParameterLegend(
+        job_param = JobParameterLegend(
             layers=[
-                QslJobLayer(
+                JobLayer(
                     id="ididid",
                     name="testlayer",
                     source="1.1.1.1",
@@ -45,13 +45,13 @@ class TestQslJobParameterLegend(DataclassTest):
             ]
         )
         assert isinstance(job_param.layers, list)
-        assert isinstance(job_param.layers[0], QslJobLayer)
+        assert isinstance(job_param.layers[0], JobLayer)
         assert job_param.format == "image/png"
 
     def test_get_dataset_by_name(self):
-        job_param = QslJobParameterLegend(
+        job_param = JobParameterLegend(
             layers=[
-                QslJobLayer(
+                JobLayer(
                     id="ididid",
                     name="testlayer",
                     source="1.1.1.1",
@@ -61,27 +61,27 @@ class TestQslJobParameterLegend(DataclassTest):
                 )
             ]
         )
-        assert isinstance(job_param.get_layer_by_name("testlayer"), QslJobLayer)
+        assert isinstance(job_param.get_layer_by_name("testlayer"), JobLayer)
 
     def test_get_dataset_by_name_raises(self):
-        job_param = QslJobParameterLegend(layers=[])
+        job_param = JobParameterLegend(layers=[])
         with pytest.raises(LookupError):
             job_param.get_layer_by_name("testlayer")
 
 
-class TestQslJobInfoLegend(DataclassTest):
+class TestJobInfoLegend(DataclassTest):
     field_defs = [
-        ("job", QslJobParameterLegend),
+        ("job", JobParameterLegend),
     ]
-    dataclass_to_test = QslJobInfoLegend
+    dataclass_to_test = JobInfoLegend
 
     def test_instantiation(self):
-        job_info = QslJobInfoLegend(
+        job_info = JobInfoLegend(
             id="lsadjlajs",
-            type=QslJobInfoLegend.__name__,
-            job=QslJobParameterLegend(layers=[]),
+            type=JobInfoLegend.__name__,
+            job=JobParameterLegend(layers=[]),
         )
-        assert isinstance(job_info.job, QslJobParameterLegend)
+        assert isinstance(job_info.job, JobParameterLegend)
 
     def test_super(self):
-        assert issubclass(QslJobInfoLegend, QslJobInfoParameter)
+        assert issubclass(JobInfoLegend, JobInfoParameter)

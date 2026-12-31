@@ -27,9 +27,9 @@ jobs:
           fi
       - name: Check tag is a final release
         id: final
-        # v26.0 or v26.0.1 move latest, pre-releases like v26.0-beta.1 do not
+        # v1 or v2 move latest, pre-releases like v2-beta.1 do not
         run: |
-          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+$ ]]; then
             echo "final=true" >> "${GITHUB_OUTPUT}"
           else
             echo "final=false" >> "${GITHUB_OUTPUT}"
@@ -81,18 +81,18 @@ jobs:
           push: true
           target: ${{ matrix.target }}
           tags: |
-            opengisch/qgis-server-light:${{ steps.version.outputs.version }}${{ matrix.suffix }}
+            opengisch/flytower:${{ steps.version.outputs.version }}${{ matrix.suffix }}
           # the SBOM (BuildKit scanner, based on syft) is attached to the image as
           # an attestation, the github release takes it over as asset
           sbom: true
 
-      # pre-releases (v26.0-beta.1) do not move latest
+      # pre-releases (v2-beta.1) do not move latest
       - name: Tag Image as latest
         if: needs.check.outputs.final == 'true'
         run: >-
           docker buildx imagetools create
-          --tag opengisch/qgis-server-light:latest${{ matrix.suffix }}
-          opengisch/qgis-server-light:${{ steps.version.outputs.version }}${{ matrix.suffix }}
+          --tag opengisch/flytower:latest${{ matrix.suffix }}
+          opengisch/flytower:${{ steps.version.outputs.version }}${{ matrix.suffix }}
 
   github-release:
     runs-on: ubuntu-latest
@@ -114,13 +114,13 @@ jobs:
         run: |
           for TARGET in worker exporter; do
             docker buildx imagetools inspect \
-              "opengisch/qgis-server-light:${GITHUB_REF_NAME#v}-${TARGET}" \
+              "opengisch/flytower:${GITHUB_REF_NAME#v}-${TARGET}" \
               --format '{{ json .SBOM.SPDX }}' \
-              > "qgis-server-light-${GITHUB_REF_NAME}-${TARGET}.spdx.json"
+              > "flytower-${GITHUB_REF_NAME}-${TARGET}.spdx.json"
           done
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         # notes: PRs merged since the previous tag, grouped by .github/release.yml
-        run: gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --verify-tag --prerelease=${{ needs.check.outputs.final != 'true' }} qgis-server-light-${GITHUB_REF_NAME}-*.spdx.json
+        run: gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --verify-tag --prerelease=${{ needs.check.outputs.final != 'true' }} flytower-${GITHUB_REF_NAME}-*.spdx.json

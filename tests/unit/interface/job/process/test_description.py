@@ -16,16 +16,16 @@ from xsdata.formats.dataclass.parsers import JsonParser
 from xsdata.formats.dataclass.serializers import JsonSerializer
 from xsdata.formats.dataclass.serializers.dict import DictFactory
 
-from qgis_server_light.interface.job.process.description import (
+from flytower.interface.job.process.description import (
     InputDescription,
+    LayerKind,
+    LayerMarker,
     OutputDescription,
     ProcessDescription,
     ProcessDescriptions,
-    QslLayerKind,
-    QslLayerMarker,
     Schema,
 )
-from qgis_server_light.processing.description import ProcessDescriptionMapper
+from flytower.processing.description import ProcessDescriptionMapper
 
 
 @pytest.fixture
@@ -40,9 +40,9 @@ def centroids_description():
                 title="Input layer",
                 schema=Schema(
                     type="string",
-                    format="qsl-layer",
-                    x_qsl_layer=QslLayerMarker(
-                        kinds=[QslLayerKind.VECTOR],
+                    format="flytower-layer",
+                    x_flytower_layer=LayerMarker(
+                        kinds=[LayerKind.VECTOR],
                         geometry_types=["Point", "Line", "Polygon", "Null"],
                         source="QgsProcessingParameterFeatureSource",
                     ),
@@ -137,8 +137,8 @@ class TestProcessDescriptionMapper:
                     "title": "Input layer",
                     "schema": {
                         "type": "string",
-                        "format": "qsl-layer",
-                        "x-qsl-layer": {
+                        "format": "flytower-layer",
+                        "x-flytower-layer": {
                             "kinds": ["vector"],
                             "geometry_types": ["Point", "Line", "Polygon", "Null"],
                             "source": "QgsProcessingParameterFeatureSource",
@@ -191,8 +191,8 @@ class TestProcessDescriptionMapper:
         param.setMinimumNumberInputs(2)
         input_description = ProcessDescriptionMapper().input_description(param)
         assert input_description.min_occurs == 2
-        assert input_description.schema.x_qsl_layer == QslLayerMarker(
-            kinds=[QslLayerKind.RASTER],
+        assert input_description.schema.x_flytower_layer == LayerMarker(
+            kinds=[LayerKind.RASTER],
             geometry_types=[],
             source="QgsProcessingParameterMultipleLayers",
         )
@@ -247,9 +247,9 @@ class TestProcessDescriptionMapper:
         param = QgsProcessingParameterFeatureSource("INPUT", "Input", types=source_types)
         schema = ProcessDescriptionMapper().input_description(param).schema
         assert schema.type == "string"
-        assert schema.format == "qsl-layer"
-        assert schema.x_qsl_layer == QslLayerMarker(
-            kinds=[QslLayerKind.VECTOR],
+        assert schema.format == "flytower-layer"
+        assert schema.x_flytower_layer == LayerMarker(
+            kinds=[LayerKind.VECTOR],
             geometry_types=expected_geometry_types,
             source="QgsProcessingParameterFeatureSource",
         )
@@ -260,8 +260,8 @@ class TestProcessDescriptionMapper:
             # a map layer without source types takes any layer, vector and raster
             (
                 QgsProcessingParameterMapLayer("INPUT", "Input"),
-                QslLayerMarker(
-                    kinds=[QslLayerKind.VECTOR, QslLayerKind.RASTER],
+                LayerMarker(
+                    kinds=[LayerKind.VECTOR, LayerKind.RASTER],
                     geometry_types=["Point", "Line", "Polygon", "Null"],
                     source="QgsProcessingParameterMapLayer",
                 ),
@@ -276,21 +276,21 @@ class TestProcessDescriptionMapper:
                         Qgis.ProcessingSourceType.Raster,
                     ],
                 ),
-                QslLayerMarker(
-                    kinds=[QslLayerKind.VECTOR, QslLayerKind.RASTER],
+                LayerMarker(
+                    kinds=[LayerKind.VECTOR, LayerKind.RASTER],
                     geometry_types=["Point"],
                     source="QgsProcessingParameterMapLayer",
                 ),
             ),
-            # QSL can't serve meshes, so only the raster is left
+            # Flytower can't serve meshes, so only the raster is left
             (
                 QgsProcessingParameterMapLayer(
                     "INPUT",
                     "Input",
                     types=[Qgis.ProcessingSourceType.Mesh, Qgis.ProcessingSourceType.Raster],
                 ),
-                QslLayerMarker(
-                    kinds=[QslLayerKind.RASTER],
+                LayerMarker(
+                    kinds=[LayerKind.RASTER],
                     geometry_types=[],
                     source="QgsProcessingParameterMapLayer",
                 ),
@@ -298,8 +298,8 @@ class TestProcessDescriptionMapper:
             # a raster layer is a raster, nothing else
             (
                 QgsProcessingParameterRasterLayer("INPUT", "Input"),
-                QslLayerMarker(
-                    kinds=[QslLayerKind.RASTER],
+                LayerMarker(
+                    kinds=[LayerKind.RASTER],
                     geometry_types=[],
                     source="QgsProcessingParameterRasterLayer",
                 ),
@@ -309,8 +309,8 @@ class TestProcessDescriptionMapper:
                 QgsProcessingParameterMultipleLayers(
                     "LAYERS", "Layers", Qgis.ProcessingSourceType.MapLayer
                 ),
-                QslLayerMarker(
-                    kinds=[QslLayerKind.VECTOR, QslLayerKind.RASTER],
+                LayerMarker(
+                    kinds=[LayerKind.VECTOR, LayerKind.RASTER],
                     geometry_types=["Point", "Line", "Polygon", "Null"],
                     source="QgsProcessingParameterMultipleLayers",
                 ),
@@ -319,8 +319,8 @@ class TestProcessDescriptionMapper:
     )
     def test_input_description_layer_kinds(self, param, expected_marker):
         schema = ProcessDescriptionMapper().input_description(param).schema
-        assert schema.format == "qsl-layer"
-        assert schema.x_qsl_layer == expected_marker
+        assert schema.format == "flytower-layer"
+        assert schema.x_flytower_layer == expected_marker
 
     @pytest.mark.parametrize(
         "param",
@@ -336,7 +336,7 @@ class TestProcessDescriptionMapper:
         ],
     )
     def test_input_description_unsupported_layer(self, param):
-        # not a single source type QSL could serve, the parameter is not supported at all
+        # not a single source type Flytower could serve, the parameter is not supported at all
         with pytest.raises(ValueError, match="unsupported ProcessingSourceTypes"):
             ProcessDescriptionMapper().input_description(param)
 

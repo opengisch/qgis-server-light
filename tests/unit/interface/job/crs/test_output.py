@@ -1,5 +1,5 @@
-from qgis_server_light.interface.common import BaseInterface, Crs
-from qgis_server_light.interface.job.crs.output import CrsCollection
+from flytower.interface.common import BaseInterface, Crs
+from flytower.interface.job.crs.output import CrsCollection
 from tests.base.dataclass_test import DataclassTest
 
 

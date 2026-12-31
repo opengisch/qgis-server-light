@@ -3,19 +3,19 @@ import uuid
 import pytest
 from xsdata.formats.dataclass.parsers import JsonParser
 
-from qgis_server_light.interface.common import Crs
-from qgis_server_light.interface.job.common.output import JobResult
-from qgis_server_light.interface.job.crs.input import QslJobInfoCrs, QslJobParameterCrs
-from qgis_server_light.interface.job.crs.output import CrsCollection
-from qgis_server_light.worker.runner.common import JobContext
-from qgis_server_light.worker.runner.crs import CrsRunner
+from flytower.interface.common import Crs
+from flytower.interface.job.common.output import JobResult
+from flytower.interface.job.crs.input import JobInfoCrs, JobParameterCrs
+from flytower.interface.job.crs.output import CrsCollection
+from flytower.worker.runner.common import JobContext
+from flytower.worker.runner.crs import CrsRunner
 
 
-def create_job_info(identifiers: list[str]) -> QslJobInfoCrs:
-    return QslJobInfoCrs(
+def create_job_info(identifiers: list[str]) -> JobInfoCrs:
+    return JobInfoCrs(
         id=str(uuid.uuid4()),
-        type=QslJobInfoCrs.__name__,
-        job=QslJobParameterCrs(identifiers=identifiers),
+        type=JobInfoCrs.__name__,
+        job=JobParameterCrs(identifiers=identifiers),
     )
 
 

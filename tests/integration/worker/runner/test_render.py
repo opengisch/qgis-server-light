@@ -8,17 +8,17 @@ import pytest
 from PIL import Image
 from pixelmatch.contrib.PIL import pixelmatch
 
-from qgis_server_light.interface.common import BBox, Style
-from qgis_server_light.interface.exporter.extract import GdalSource, OgrSource
-from qgis_server_light.interface.job.common.input import QslJobLayer
-from qgis_server_light.interface.job.common.output import JobResult
-from qgis_server_light.interface.job.render.input import (
-    QslJobInfoRender,
-    QslJobParameterRender,
+from flytower.interface.common import BBox, Style
+from flytower.interface.exporter.extract import GdalSource, OgrSource
+from flytower.interface.job.common.input import JobLayer
+from flytower.interface.job.common.output import JobResult
+from flytower.interface.job.render.input import (
+    JobInfoRender,
+    JobParameterRender,
 )
-from qgis_server_light.worker.runner import render
-from qgis_server_light.worker.runner.common import JobContext
-from qgis_server_light.worker.runner.render import RenderRunner
+from flytower.worker.runner import render
+from flytower.worker.runner.common import JobContext
+from flytower.worker.runner.render import RenderRunner
 
 
 class TestRenderRunnerIntegration:
@@ -32,7 +32,7 @@ class TestRenderRunnerIntegration:
                     1075128.162161462,
                     1295628.162161462,
                 ),
-                QslJobLayer(
+                JobLayer(
                     id=str(uuid.uuid4()),
                     name="test-local-geotiff",
                     source=json.dumps(
@@ -58,7 +58,7 @@ class TestRenderRunnerIntegration:
                     1096202.89918337,
                     1289485.64590684,
                 ),
-                QslJobLayer(
+                JobLayer(
                     id=str(uuid.uuid4()),
                     name="test-local-gpkg",
                     source=json.dumps(
@@ -82,10 +82,10 @@ class TestRenderRunnerIntegration:
     def test_render_local_sources(
         self, qgis_app, data_path, bbox, job_layer, result_name, allowed_missmatch
     ):
-        job_info = QslJobInfoRender(
+        job_info = JobInfoRender(
             id=str(uuid.uuid4()),
-            type=QslJobInfoRender.__name__,
-            job=QslJobParameterRender(
+            type=JobInfoRender.__name__,
+            job=JobParameterRender(
                 layers=[job_layer],
                 bbox=bbox,
                 crs="EPSG:2056",
@@ -153,10 +153,10 @@ class TestRenderRunnerIntegration:
     def test_invalid_map_settings_are_raised(
         self, qgis_app, data_path, bbox, width, height, message, monkeypatch
     ):
-        job_info = QslJobInfoRender(
+        job_info = JobInfoRender(
             id=str(uuid.uuid4()),
-            type=QslJobInfoRender.__name__,
-            job=QslJobParameterRender(
+            type=JobInfoRender.__name__,
+            job=JobParameterRender(
                 # the map settings are invalid by bbox and size alone, layers don't
                 # matter for that
                 layers=[],

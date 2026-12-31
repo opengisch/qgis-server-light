@@ -4,7 +4,7 @@ Todo...
 
 ## Dispatcher
 
-The dispatcher (`qgis_server_light.dispatcher`, installed with the extra `dispatcher`, see
+The dispatcher (`flytower.dispatcher`, installed with the extra `dispatcher`, see
 [Dev the project](dev.md#github)) is what your 3rd party application uses to put jobs into the redis queue and
 to get their results back. There are two of them, one for each way a worker delivers the result. Each one needs
 workers booted with the matching engine (see [CLI](usage.worker.cli.md)).
@@ -17,7 +17,7 @@ publishes the result to the dispatcher, nothing is kept in redis afterwards. It 
 engine.
 
 ```python
-from qgis_server_light.dispatcher.redis_asio import RedisQueue
+from flytower.dispatcher.redis_asio import RedisQueue
 
 queue = RedisQueue.create("redis://redis:6379")
 job_result, status = await queue.post(job_parameter, to=10.0)
@@ -46,8 +46,8 @@ the job hash, which expires 24 hours after submit and again 24 hours after the j
 It needs workers with the `state` engine.
 
 ```python
-from qgis_server_light.dispatcher.redis_asio import RedisStateQueue
-from qgis_server_light.interface.job.common.input import ExecutionMode
+from flytower.dispatcher.redis_asio import RedisStateQueue
+from flytower.interface.job.common.input import ExecutionMode
 
 queue = RedisStateQueue.create("redis://redis:6379")
 await queue.submit(job_id, job_parameter, ExecutionMode.SYNC)
@@ -60,7 +60,7 @@ The result of a succeeded process is a `ProcessResult` (the outputs and the log 
 ```python
 from xsdata.formats.dataclass.parsers import JsonParser
 
-from qgis_server_light.interface.job.process.output import ProcessResult
+from flytower.interface.job.process.output import ProcessResult
 
 process_result = JsonParser().from_bytes(job_state.result.data, ProcessResult)
 ```
@@ -72,15 +72,15 @@ media type. To read the file, your application needs access to the same dir (see
 ### The shape of processes
 
 The descriptions, the execute request and the result are shaped along OGC API - Processes - Part 1: Core
-(`qgis_server_light.interface.job.process`), so an application can expose them without much translation. Two
+(`flytower.interface.job.process`), so an application can expose them without much translation. Two
 things differ:
 
 - The inputs and outputs are lists of entries carrying their id, OGC API - Processes holds them as maps by id.
   xsdata can't bind a map of dataclasses.
-- An input whose value is a layer is marked in its schema with `x-qsl-layer` (`QslLayerMarker`): the kinds of
-  layer it accepts (vector, raster) and the geometry types of a vector layer. QGIS-Server-Light doesn't know which
+- An input whose value is a layer is marked in its schema with `x-flytower-layer` (`LayerMarker`): the kinds of
+  layer it accepts (vector, raster) and the geometry types of a vector layer. Flytower doesn't know which
   layers exist, the application replaces the marker with the layers it offers and sends the chosen one as
-  `QslJobLayer` in the execute request.
+  `JobLayer` in the execute request.
 
 The values of an input are always a list, one entry for an input taking a single value. A file output is written
 in the first format its description offers, unless the execute request chooses another one.
