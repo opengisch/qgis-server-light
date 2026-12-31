@@ -23,7 +23,7 @@ application calls for a map, a legend, features or a process, the scenery prepar
 onto the stage, and nobody in the audience needs to see the ropes. The stagehands pulling them
 are automated workers.
 
-QGIS workers in pure python. Stateless, fed by a redis queue, every job brings
+Workers based on QGIS, in pure python. Stateless, fed by a redis queue, every job brings
 everything the worker needs to know about the layers it has to handle.
 
 ## Commands
@@ -59,6 +59,13 @@ automatically (`DEV_AUTOSTART=0`), you start it yourself:
 ```shell
 /usr/local/bin/dev.start.worker.sh
 ```
+
+## Based on QGIS
+
+Flytower is built on [QGIS](https://qgis.org) and its python bindings, every map, legend and
+feature it delivers is rendered by QGIS itself. It is an independent project and neither an official
+QGIS product nor endorsed by the QGIS project. QGIS is free and open source software, if Flytower is
+useful to you, consider [supporting QGIS](https://qgis.org/funding/donate/).
 
 ## Contributors
 
