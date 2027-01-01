@@ -70,12 +70,12 @@ dev = [
     { include-group = "exporter" },
     { include-group = "interface" },
     { include-group = "docs" },
-    "debugpy>=1.8.22",
+    "debugpy>=1.8.23",
     "pyprof2calltree>=1.4.5",
     "ty>=0.0.112",
 ]
 lint-format = [
-    "ruff>=0.15.20",
+    "ruff>=0.17.8",
 ]
 test = [
     "pillow>=13.0.0",
@@ -106,10 +106,10 @@ docs = [
     "mkdocs-autorefs>=1.4.5",
     "mkdocs-gen-files>=0.6.1",
     "mkdocs-literate-nav>=0.6.3",
-    "mkdocs-material>=9.8.2,<10",
+    "mkdocs-material>=9.8.3,<10",
     "mkdocs-section-index>=0.3.12",
     "mkdocstrings>=1.0.8",
-    "mkdocstrings-python>=2.0.11",
+    "mkdocstrings-python>=2.0.12",
 ]
 
 [tool.ruff]
