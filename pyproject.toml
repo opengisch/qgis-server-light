@@ -42,7 +42,7 @@ dependencies = []
 interface = []
 dispatcher = [
     "flytower[interface]",
-    "redis==8.1.0",
+    "redis==8.2.1",
     "xsdata>=26.11.1",
 ]
 
@@ -88,7 +88,7 @@ interface = []
 
 worker = [
     { include-group = "interface" },
-    "redis==8.1.0",
+    "redis==8.2.1",
     "fpng-py>=0.0.3",
     "xsdata>=26.11.1",
     "hupper>=1.12.1",
