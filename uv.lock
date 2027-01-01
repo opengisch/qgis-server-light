@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 
 [[package]]
@@ -234,7 +234,7 @@ worker = [
 requires-dist = [
     { name = "flytower", extras = ["interface"], marker = "extra == 'dispatcher'" },
     { name = "redis", marker = "extra == 'dispatcher'", specifier = "==8.1.0" },
-    { name = "xsdata", marker = "extra == 'dispatcher'", specifier = ">=26.11.1" },
+    { name = "xsdata", marker = "extra == 'dispatcher'", specifier = ">=26.12" },
 ]
 provides-extras = ["interface", "dispatcher"]
 
@@ -261,7 +261,7 @@ dev = [
     { name = "redis", specifier = "==8.1.0" },
     { name = "ruff", specifier = ">=0.15.20" },
     { name = "ty", specifier = ">=0.0.112" },
-    { name = "xsdata", specifier = ">=26.11.1" },
+    { name = "xsdata", specifier = ">=26.12" },
 ]
 docs = [
     { name = "mkdocs", specifier = ">=1.6,<2.0" },
@@ -277,7 +277,7 @@ exporter = [
     { name = "click", specifier = ">=8.5.1" },
     { name = "flask", specifier = ">=3.1.3" },
     { name = "gunicorn", specifier = "==26.2.0" },
-    { name = "xsdata", specifier = ">=26.11.1" },
+    { name = "xsdata", specifier = ">=26.12" },
 ]
 interface = []
 lint-format = [{ name = "ruff", specifier = ">=0.15.20" }]
@@ -290,7 +290,7 @@ worker = [
     { name = "fpng-py", specifier = ">=0.0.3" },
     { name = "hupper", specifier = ">=1.12.1" },
     { name = "redis", specifier = "==8.1.0" },
-    { name = "xsdata", specifier = ">=26.11.1" },
+    { name = "xsdata", specifier = ">=26.12" },
 ]
 
 [[package]]
@@ -1008,9 +1008,9 @@ wheels = [
 
 [[package]]
 name = "xsdata"
-version = "26.11.1"
+version = "26.12"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e8/01/0e78785bc5581100ef6ce0e7d70a2ebe3943320f981e19037f863753498c/xsdata-26.11.1.tar.gz", hash = "sha256:e32e3fc32ff70243c99efe04dd61965d7f55e54e475ed9b55ba80c033438ac92", size = 360171, upload-time = "2026-11-27T04:22:28.622Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/7d/fc4b74a8bae9bdaffe343ef1206dc6944ee628caa1725c1aac05d13c34b4/xsdata-26.12.tar.gz", hash = "sha256:f805b0dcd4e6cb499276ef321062bcb94f0933f4f00ba85215d878aa9a11466c", size = 364150, upload-time = "2026-12-13T09:43:56.959Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/08/6b/4080063dac2a7d4f3653256dab8e2612471d02d0e19d3b3932c6e394efd4/xsdata-26.11.1-py3-none-any.whl", hash = "sha256:8e007d2eac8d7ebafc52221651d0a17e17c4bcccd8819306f5ee5c8ec0bdd7f0", size = 245047, upload-time = "2026-11-27T04:22:27.265Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/ca/781ab1a7cf9874877fabbc55da06245ed3e3484c57bbdf7c38776a290b91/xsdata-26.12-py3-none-any.whl", hash = "sha256:35f15e31fb8acee10112ab89d49dfafe290a13acdce069b83a9f3a2fe093ca87", size = 246750, upload-time = "2026-12-13T09:43:55.226Z" },
 ]
